@@ -17,4 +17,4 @@ jobs:
           use-mathlib-cache: "false"
           use-github-cache: "false"
       - name: Build, audit axioms and replay proofs
-        run: scripts/check --fetch-cache
+        run: bash scripts/check --fetch-cache
