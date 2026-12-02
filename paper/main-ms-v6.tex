@@ -1,0 +1,1480 @@
+\documentclass[12pt]{article}
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{natbib}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.12}
+\usepackage{microtype}
+\usepackage{hyperref}
+\hypersetup{hidelinks}
+\usepackage[font=small]{caption}
+
+\setstretch{1.25}
+
+\newcommand{\M}{\mathcal{M}}
+\newcommand{\Var}{\mathbb{V}}
+\newcommand{\pos}[1]{\left[#1\right]_+}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\K}{\mathcal K}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+\newtheorem{example}{Example}
+
+% Two versions share this source. Compiled on its own, this file is anonymous
+% (double-blind review). The author version, main-ms-v6-ssrn.tex, defines
+% \titlethanks and \authorblock and then inputs this file.
+\providecommand{\titlethanks}{}
+\providecommand{\authorblock}{Anonymous author(s)}
+\title{Selling a Single Item: A Mean--Variance Approach\titlethanks}
+\author{\authorblock}
+\date{December 1, 2026}
+
+\begin{document}
+
+\maketitle
+
+
+\begin{abstract}
+We study how a seller with mean--variance preferences over revenue should sell a single item to a privately informed, risk-neutral buyer. The optimal mechanism depends fundamentally on whether payments are \emph{unconditional} (paid regardless of whether an allocation lottery succeeds) or \emph{allocation-contingent} (paid only upon allocation). Under unconditional payments, we obtain the unique global optimum for any smooth value distribution by convexifying reciprocal valuation---independently of risk aversion---and solving one scalar equation. For every positive risk weight, posted pricing is strictly suboptimal: the optimal mechanism is continuous, increases pointwise with risk aversion, and has a three-region structure (exclusion, lottery screening, and full allocation) whose full-allocation cutoff stays pinned at the monopoly reserve. No ironing is needed across risk weights if and only if the distribution satisfies \emph{risk regularity} below the monopoly reserve. Under allocation-contingent payments, lotteries add binary payment risk and render the problem non-concave. Reducing the problem to a one-dimensional search over concave subproblems with unique optimizers yields a certified computational formulation and a three-region structure that expands full allocation below the monopoly reserve, with allocation jumps possible only at exclusion. Posted pricing is globally optimal under Myerson regularity---and across all risk weights if and only if the revenue curve is concave below the monopoly reserve.
+\end{abstract}
+
+
+\section{Introduction}
+
+In classical single-item mechanism design, a risk-neutral seller facing a privately informed buyer needs neither menus nor lotteries: posting a single monopoly reserve price maximizes expected revenue for every value distribution \citep{Myerson81}. In practice, however, sellers may care not only about expected revenue, but also about its variability. A natural question is how this changes the optimal selling mechanism---and in particular when a seller should replace a single posted price with lotteries.
+
+We study this question in a canonical setting with one seller, one indivisible item, and one risk-neutral buyer whose private valuation $v$ is drawn from a smooth distribution $F$ on $[0,v_{\max}]$. The seller designs an incentive-compatible, individually rational mechanism without subsidies to maximize expected revenue minus $\lambda \ge 0$ times the variance of realized revenue, reducing to classical expected-revenue maximization at $\lambda = 0$.
+
+Once a mechanism offers lotteries---allocating the item with probability $x(v) \in (0,1)$ at expected transfer $p(v)$---a fundamental distinction arises between \emph{unconditional} and \emph{allocation-contingent} payment rules:
+\begin{itemize}[leftmargin=*, topsep=4pt, itemsep=2pt]
+    \item \textbf{Model~A (Unconditional payments):} A buyer who selects lottery $(x,p)$ pays the deterministic amount $p$ regardless of whether the lottery succeeds (as with upfront option, subscription, or all-pay fees). Realized seller revenue varies only across buyer types, and buyer participation holds at the \emph{interim} stage.
+    \item \textbf{Model~B (Allocation-contingent payments):} A buyer pays nothing when unallocated and pays the conditional price $r = p/x$ only upon receiving the item (as in standard retail and winner-pays contracts). Charging $p/x$ with probability $x$ preserves expected revenue and buyer incentives, guarantees \emph{ex post} individual rationality, and adds within-type binary lottery variance $x(1-x)r^2$ on top of cross-type payment dispersion.
+\end{itemize}
+Under risk neutrality ($\lambda = 0$), unconditional and allocation-contingent payments are equivalent, and the monopoly posted price $v_m$ (the lowest revenue-maximizing price) is optimal in both models. We show that for positive risk weight $\lambda > 0$, this equivalence breaks sharply: under unconditional payments, posted pricing is always strictly suboptimal and the seller offers a continuous menu of lotteries, whereas under allocation-contingent payments, lottery noise is penalized and posted pricing remains optimal across a broad class of distributions. Figure~\ref{fig:intro-overview} illustrates the resulting optimal allocation structures.
+
+\begin{figure}[t]
+\centering
+\definecolor{modelAblue}{HTML}{0072B2}
+\definecolor{modelAlight}{HTML}{56B4E9}
+\definecolor{modelBred}{HTML}{D55E00}
+\definecolor{modelBlight}{HTML}{E69F00}
+\begin{tikzpicture}
+\begin{axis}[
+    name=panelA,
+    width=7.7cm,
+    height=6.0cm,
+    xmin=0, xmax=1,
+    ymin=-0.04, ymax=1.20,
+    axis lines=left,
+    xtick={0, 0.13, 0.30, 0.70, 1},
+    xticklabels={\strut $0$, \strut $v_2(\lambda')$, \strut $v_2(\lambda)$, \strut $v_m$, \strut $v_{\max}$},
+    ytick={0, 0.5, 1},
+    yticklabels={$0$, $0.5$, $1$},
+    xlabel={Buyer valuation $v$},
+    ylabel={Allocation probability $x(v)$},
+    title={\textbf{(a) Model A}\\[-1pt]{\footnotesize Unconditional Payments}},
+    title style={align=center, yshift=2pt, font=\small},
+    label style={font=\small},
+    tick label style={font=\footnotesize},
+    clip=false,
+]
+\draw[gray!50, thin] (axis cs:0,1.09) -- (axis cs:1,1.09);
+\draw[gray!60, thin] (axis cs:0.30,1.06) -- (axis cs:0.30,1.12);
+\draw[gray!60, thin] (axis cs:0.70,1.06) -- (axis cs:0.70,1.12);
+\node[font=\scriptsize, text=black!75] at (axis cs:0.15,1.15) {Exclude};
+\node[font=\scriptsize, text=modelAblue!90!black] at (axis cs:0.50,1.15) {Screening};
+\node[font=\scriptsize, text=black!75] at (axis cs:0.85,1.15) {Full alloc.};
+
+\draw[densely dotted, black!45, line width=1.0pt] (axis cs:0,0) -- (axis cs:0.70,0) -- (axis cs:0.70,1) -- (axis cs:1,1);
+\draw[dashed, gray!70] (axis cs:0.30,0) -- (axis cs:0.30,1.05);
+
+\addplot[color=modelAlight, densely dashed, line width=1.35pt, domain=0:0.13, samples=2, forget plot] {0};
+\addplot[color=modelAlight, densely dashed, line width=1.35pt, domain=0.13:0.42, samples=60, forget plot]
+    {0.66*((x-0.13)/0.29)^0.85};
+\addplot[color=modelAlight, densely dashed, line width=1.35pt, domain=0.42:0.56, samples=2, forget plot] {0.66};
+\addplot[color=modelAlight, densely dashed, line width=1.35pt, domain=0.56:0.70, samples=60, forget plot]
+    {0.66 + 0.34*((x-0.56)/0.14)^1.15};
+\addplot[color=modelAlight, densely dashed, line width=1.35pt, domain=0.70:1, samples=2, forget plot] {1};
+
+\addplot[color=modelAblue, solid, line width=1.75pt, domain=0:0.30, samples=2, forget plot] {0};
+\addplot[color=modelAblue, solid, line width=1.75pt, domain=0.30:0.42, samples=60, forget plot]
+    {0.42*((x-0.30)/0.12)^0.9};
+\addplot[color=modelAblue, solid, line width=1.75pt, domain=0.42:0.56, samples=2, forget plot] {0.42};
+\addplot[color=modelAblue, solid, line width=1.75pt, domain=0.56:0.70, samples=60, forget plot]
+    {0.42 + 0.58*((x-0.56)/0.14)^1.15};
+\addplot[color=modelAblue, solid, line width=1.75pt, domain=0.70:1, samples=2, forget plot] {1};
+
+\fill[modelAblue] (axis cs:0.70,1) circle (2.1pt);
+\fill[modelAblue] (axis cs:0.30,0) circle (2.1pt);
+\fill[modelAlight] (axis cs:0.13,0) circle (1.9pt);
+
+\draw[->, >=stealth, black!65, thin] (axis cs:0.49,0.23) -- (axis cs:0.49,0.39);
+\node[font=\scriptsize, text=black!75, align=center] at (axis cs:0.49,0.17) {ironed pool};
+\node[font=\scriptsize, text=modelAblue!90!black, anchor=west] at (axis cs:0.71,0.86) {pinned at $v_m$};
+\draw[->, >=stealth, modelAblue!85!black, thin] (axis cs:0.715,0.90) -- (axis cs:0.703,0.98);
+\end{axis}
+
+\begin{axis}[
+    name=panelB,
+    at={(panelA.east)},
+    anchor=west,
+    xshift=1.20cm,
+    width=7.7cm,
+    height=6.0cm,
+    xmin=0, xmax=1,
+    ymin=-0.04, ymax=1.20,
+    axis lines=left,
+    xtick={0, 0.23, 0.38, 0.51, 0.66, 1},
+    xticklabels={\strut $0$, \strut $v_2$, \strut $P^*$, \strut $v_1$, \strut $v_m$, \strut $v_{\max}$},
+    ytick={0, 0.5, 1},
+    yticklabels={$0$, $0.5$, $1$},
+    xlabel={Buyer valuation $v$},
+    title={\textbf{(b) Model B}\\[-1pt]{\footnotesize Allocation-Contingent Payments}},
+    title style={align=center, yshift=2pt, font=\small},
+    label style={font=\small},
+    tick label style={font=\footnotesize},
+    clip=false,
+]
+\draw[gray!50, thin] (axis cs:0,1.09) -- (axis cs:1,1.09);
+\draw[gray!60, thin] (axis cs:0.23,1.06) -- (axis cs:0.23,1.12);
+\draw[gray!60, thin] (axis cs:0.51,1.06) -- (axis cs:0.51,1.12);
+\node[font=\scriptsize, text=black!75] at (axis cs:0.115,1.15) {Exclude};
+\node[font=\scriptsize, text=modelBred!90!black] at (axis cs:0.37,1.15) {Screening};
+\node[font=\scriptsize, text=black!75] at (axis cs:0.755,1.15) {Expanded full alloc.};
+
+\draw[densely dotted, black!45, line width=1.0pt] (axis cs:0,0) -- (axis cs:0.66,0) -- (axis cs:0.66,1) -- (axis cs:1,1);
+\draw[dashed, gray!60] (axis cs:0.51,0) -- (axis cs:0.51,1.05);
+
+\draw[color=modelBlight, densely dashed, line width=1.5pt]
+    (axis cs:0,0) -- (axis cs:0.38,0) -- (axis cs:0.38,1) -- (axis cs:1,1);
+
+\addplot[color=modelBred, solid, line width=1.75pt, domain=0:0.23, samples=2, forget plot] {0};
+\draw[color=modelBred, densely dotted, line width=1.2pt] (axis cs:0.23,0) -- (axis cs:0.23,0.36);
+\addplot[color=modelBred, solid, line width=1.75pt, domain=0.23:0.51, samples=80, forget plot]
+    {0.36 + 0.64*((x-0.23)/0.28)^0.85};
+\addplot[color=modelBred, solid, line width=1.75pt, domain=0.51:1, samples=2, forget plot] {1};
+
+\fill[white] (axis cs:0.23,0) circle (2.2pt);
+\draw[modelBred, line width=1.1pt] (axis cs:0.23,0) circle (2.2pt);
+\fill[modelBred] (axis cs:0.23,0.36) circle (2.2pt);
+\fill[modelBred] (axis cs:0.51,1) circle (2.1pt);
+
+\node[font=\scriptsize, text=modelBred!90!black, align=left, anchor=west] at (axis cs:0.025,0.22) {possible\\[-1pt]cliff};
+\draw[->, >=stealth, modelBred!90!black, thin] (axis cs:0.175,0.20) -- (axis cs:0.22,0.20);
+
+\draw[<->, >=stealth, black!70, thin] (axis cs:0.515,0.88) -- (axis cs:0.655,0.88);
+\node[font=\scriptsize, text=black!75] at (axis cs:0.585,0.80) {$v_1 < v_m$};
+\end{axis}
+
+\node[anchor=north, yshift=-1.18cm, font=\scriptsize] at ($(panelA.south)!0.5!(panelB.south)$) {\tikz[baseline=-0.5ex]\draw[densely dotted, black!50, line width=1.1pt] (0,0)--(0.50,0); Monopoly reserve ($\lambda=0$)};
+\node[anchor=north, yshift=-1.64cm, font=\scriptsize] at (panelA.south) {\begin{tabular}{@{}l@{}}
+\tikz[baseline=-0.5ex]\draw[modelAblue, solid, line width=1.75pt] (0,0)--(0.50,0); Model A (risk weight: $\lambda>0$) \\[2pt]
+\tikz[baseline=-0.5ex]\draw[modelAlight, densely dashed, line width=1.35pt] (0,0)--(0.50,0); Model A (larger risk weight: $\lambda' > \lambda$)
+\end{tabular}};
+\node[anchor=north, yshift=-1.64cm, font=\scriptsize] at (panelB.south) {\begin{tabular}{@{}l@{}}
+\tikz[baseline=-0.5ex]\draw[modelBlight, densely dashed, line width=1.5pt] (0,0)--(0.50,0); Model B (regular: posted price $P^*$) \\[2pt]
+\tikz[baseline=-0.5ex]\draw[modelBred, solid, line width=1.75pt] (0,0)--(0.50,0); Model B (irregular: lottery screening)
+\end{tabular}};
+\end{tikzpicture}
+\caption{Schematic optimal allocation rules $x(v)\in[0,1]$ across buyer valuations $v\in[0,v_{\max}]$, relative to the risk-neutral monopoly benchmark ($\lambda=0$, dotted step at reserve $v_m$). \textbf{(a)} Under unconditional payments (Model~A, shown for $0<\lambda<\lambda'$), posted pricing is strictly suboptimal: the optimum is globally continuous, excludes types below $v_2(\lambda')<v_2(\lambda)<v_m$, screens via lotteries below $v_m$ (with $\lambda$-independent flat pools where ironing binds; top labels shown for $\lambda$), increases pointwise with $\lambda$, and keeps full allocation pinned at $v_m$. \textbf{(b)} Under allocation-contingent payments (Model~B, fixed $\lambda>0$), full allocation always expands below $v_m$: when the revenue curve is concave below $v_m$ (including Myerson regularity) the optimum is a discounted posted price $P^*<v_m$ (dashed), whereas when this concavity fails, on an open interval of risk weights it screens continuously on $(v_2,v_1)$ with $v_1<v_m$ and a possible jump only at $v_2$ (solid).}
+\label{fig:intro-overview}
+\end{figure}
+
+\subsection{Main Results and Contributions}
+
+\paragraph{Unconditional Payments (Model~A).}
+We solve Model~A globally and constructively for arbitrary smooth distributions without imposing distributional regularity (Theorem~\ref{A:thm:main}). Because unconditional fees do not depend on the lottery outcome, lotteries introduce no within-type payment noise; instead, offering interior allocation probabilities lets the seller smooth transfers across buyer types and compress revenue variance.
+
+Indeed, as we show, \emph{posted pricing is strictly suboptimal for every $\lambda > 0$ and every smooth distribution}. Rather than posting a single price, the unique optimal mechanism always partitions buyers into three regions: high-value buyers ($v \ge v_m$) receive the item for certain at a common discounted fee, intermediate buyers ($v \in (v_2(\lambda), v_m)$) select from a menu of interior lotteries, and low-value buyers ($v \le v_2(\lambda)$) are excluded. Two structural properties stand out:
+\begin{enumerate}[leftmargin=*, topsep=3pt, itemsep=2pt]
+    \item \emph{Pinned full-allocation cutoff:} The threshold for certain service stays fixed at the risk-neutral monopoly reserve $v_m$ for every $\lambda > 0$; risk aversion lowers the fee paid by top buyers and extends lottery access below $v_m$, rather than expanding certain service below $v_m$.
+    \item \emph{Global continuity:} Optimal allocations and payments vary continuously across all buyer valuations, with no jump at either boundary.
+\end{enumerate}
+
+Methodologically, handling arbitrary distributions requires a non-standard ironing procedure. Whereas Myerson's ironing concavifies the posted-price revenue curve $R(q) = qv(q)$ in quantile space $q = 1 - F(v)$, our construction takes the \emph{greatest convex minorant of reciprocal valuation} $1/v(q)$ anchored at the origin. Crucially, this convex envelope depends solely on the value distribution $F$, decoupling ironing from the risk weight $\lambda$: affine segments of the envelope identify all potential pooling intervals once and for all, and a single monotone scalar equation pins down the optimal mechanism for any given $\lambda$.
+
+We also characterize exactly when no ironing is needed. We call a distribution \emph{risk regular} if $1/v(q)$ is convex, equivalently $f'(v) \ge -2f(v)/v$---a curvature condition distinct from and generally incomparable to Myerson regularity, though both hold whenever inverse demand $v(q)$ is concave (Appendix~\ref{app:regularity}). We prove that no ironing occurs across all $\lambda > 0$ if and only if $F$ is risk regular below the monopoly reserve (Corollary~\ref{thm:optimal_mechanism_model_a}), in which case the screening schedule admits an explicit closed form (Corollary~\ref{cor:closed_form}), illustrated analytically for uniform valuations in Example~\ref{ex:uniform}.
+
+\paragraph{Allocation-Contingent Payments (Model~B).}
+Under allocation-contingent payments, charging only upon allocation injects within-type binary variance and makes the global objective non-concave in $(x,p)$ (Appendix~\ref{app:model_b_diagnostic}). We nevertheless obtain a tractable global characterization through an exact one-dimensional scalar reduction (Theorem~\ref{B:thm:reduction}): fixing a trial payment benchmark reduces the mechanism design problem to a \emph{concave} auxiliary problem with a unique optimal mechanism. Pairing this reduction with an exact convex dual yields a second-order cone programming (SOCP) formulation with explicit dual certificates and global approximation guarantees (Appendix~\ref{app:computation_model_b}).
+
+Structurally, every optimal Model~B mechanism also divides valuations into at most three ordered regions---full allocation, lottery screening, and exclusion (Theorem~\ref{B:thm:structure})---but departs from Model~A in two fundamental respects:
+\begin{enumerate}[leftmargin=*, topsep=3pt, itemsep=2pt]
+    \item \emph{Expanded full allocation:} Every Model~B optimum serves a strictly larger set of buyer types for certain than the risk-neutral monopoly ($v_1(\lambda) < v_m$). Because even a deterministic price leaves sale-versus-no-sale revenue risk, the seller cuts the full-service price to increase sale probability.
+    \item \emph{Continuum screening with a possible exclusion cliff:} Across all positively served valuations, optimal allocations vary continuously, ruling out any finite menu of two or more interior lotteries as an exact optimum. Only at the exclusion threshold $v_2(\lambda)$ can the allocation drop discontinuously to zero.
+\end{enumerate}
+
+When does lottery screening disappear altogether in favor of a single posted price? Under classic Myerson regularity (concavity of $R(q) = qv(q)$ on $[0,1]$), we prove that \emph{a single discounted posted price is globally optimal} for every $\lambda > 0$ (Theorem~\ref{thm:modelB_pp_optimality}). By Cauchy--Schwarz, dispersing conditional prices across buyer types strictly inflates second-moment revenue risk at any fixed sale probability and mean revenue, while Myerson regularity ensures that a single lower posted price achieves the same expected revenue with a higher probability of sale.
+
+Strengthening this result, we establish an exact \emph{if-and-only-if} characterization that mirrors Model~A: a posted price is optimal for every $\lambda > 0$ if and only if $R(q)$ is concave below the monopoly reserve ($q \in [a_m, 1]$, with $a_m = 1 - F(v_m)$; Theorem~\ref{prop:tail_frontier}). Whenever this tail-concavity condition fails, lottery screening strictly beats every posted price over a nonempty open interval of risk weights; we illustrate this analytically for $F(v) = \sqrt{v}$ for sufficiently large $\lambda$ (Corollary~\ref{B:cor:power}) and via an explicit two-option menu that outperforms every posted price (Example~\ref{ex:irregular_modelB}).
+
+\paragraph{Comparative Statics.}
+For any smooth distribution and in either payment model, increasing $\lambda$ weakly reduces both expected revenue and revenue variance (Proposition~\ref{prop:common_risk_statics}), with optimal mechanisms converging to the monopoly posted price $v_m$ as $\lambda \downarrow 0$ and approaching universal trade at vanishing prices as $\lambda \to \infty$ while still excluding a positive interval of lowest valuations at every finite $\lambda$ (Corollaries~\ref{A:cor:limits} and~\ref{B:cor:limits}). Stronger finite-$\lambda$ results hold for individual allocations and prices: in Model~A, raising $\lambda$ weakly increases every buyer type's allocation probability and interim surplus while strictly lowering the top-region fee, for any smooth distribution (Corollaries~\ref{A:cor:comparative} and~\ref{cor:A_buyer_payment_statics}); in Model~B, the optimal posted price strictly decreases with $\lambda$---likewise raising every type's allocation and surplus---whenever tail concavity holds (Corollary~\ref{cor:B_posted_statics}), whereas finite-$\lambda$ allocation monotonicity for irregular distributions remains open.
+
+\paragraph{Managerial Implications.}
+Our results yield a sharp takeaway for sellers who want steadier revenue: whether to use lotteries depends on whether buyers can be charged when they do not get the item. In most markets, buyers pay only if they receive the good, so no one pays and walks away empty-handed (Corollary~\ref{cor:modelB_expostIR}). Under regular demand, any lottery menu can be matched in expected revenue by a single lower posted price with lower revenue variance---so the best way to reduce risk is simply to \emph{lower the posted price} and sell more often. Even when demand is irregular, it remains optimal for the seller to lower the price for getting the item for sure, adding cheaper lotteries only when needed to reach lower-value buyers. When nonrefundable upfront fees are feasible, passing lottery risk to buyers strictly improves the seller's mean--variance payoff for every $\lambda > 0$ (Proposition~\ref{prop:strict_transfer_value}). A single price is then never optimal: only buyers above the monopoly price get the item for sure (at a discount), while buyers willing to pay less are offered cheaper chances. Even so, in both models the best single price always retains at least $3/16$ of the optimal mean--variance payoff, whatever the distribution and risk weight (Proposition~\ref{prop:pp_guarantee}).
+
+\subsection{Related Work}
+
+Classical optimal auction design assumes risk-neutral buyers and sellers \citep{Vickrey61, Myerson81}. Extensive subsequent work introduces risk-averse \emph{buyers}, showing that concave buyer utility breaks revenue equivalence and motivates sellers to insure buyers through altered payment and allocation rules \citep[e.g.,][]{Matthews83, MaskinRiley84, GershkovMoldovanuStrackZhang22}. We assume a risk-neutral buyer to isolate how the \emph{seller's} aversion to revenue risk reshapes the selling mechanism. Whereas a risk-averse seller can obtain full revenue insurance by contracting \emph{ex ante} before a risk-neutral buyer observes $v$ \citep{Shavell79}, or in multi-bidder auctions via cross-bidder side bets that use seller-to-buyer subsidies \citep{EsoFuto99}, our interim single-buyer setting with nonnegative transfers rules out both channels and forces a genuine trade-off between expected revenue and variance.
+
+Within the multi-bidder literature on seller revenue risk under nonnegative transfers \citep{WaehrerHarstadRothkopf98}, \citet{BojkoEtAl2026Variance} study revenue-variance minimization for a \emph{fixed} allocation rule (such as efficient allocation) and characterize when winner-pays-bid transfers are optimal versus dominated by correlated multi-bidder payments. By jointly optimizing the allocation rule and the payment rule, we determine when risk management alters who gets the item and when it preserves simple posted pricing.
+
+The closest seller-side paper is \citet{Siedner20}, who studies a risk-averse expected-utility seller with unconditional payments. For strictly concave utility, that paper shows that the optimal mechanism is unique and continuous and awards the item for certain exactly at or above the lowest monopoly price, and derives it explicitly when $v^2f(v)$ is strictly increasing. Because variance penalizes squared payments, around a given mean revenue $\mu$ Model~A behaves like quadratic expected utility---sharing these structural properties and the same screening differential equation up to an endogenous fixed point for $\mu$ (Remark~\ref{rem:expected_utility_connection}). We advance this work on three fronts: we solve Model~A without regularity via reciprocal-value ironing (Theorem~\ref{A:thm:main}), identify tail risk regularity---the weak form of that condition, $(v^2f(v))'\ge0$, required only for $v\le v_m$---as the exact no-ironing condition (Corollary~\ref{thm:optimal_mechanism_model_a}), and show under allocation-contingent payments (Model~B) that posted pricing suffices for all $\lambda > 0$ if and only if the revenue curve is concave below the monopoly reserve (Theorem~\ref{prop:tail_frontier}). Moreover, under allocation-contingent payments and tail concavity, posted pricing remains optimal for any nondecreasing concave utility that is right-continuous at zero (Proposition~\ref{prop:modelB_EU}, Appendix~\ref{app:model_b_proofs})---showing that lotteries in \citet{Siedner20} stem from charging unallocated buyers rather than from expected-utility preferences.
+
+Finally, mean--variance objectives trace back to \citet{Markowitz52} and connect locally to Arrow--Pratt risk aversion \citep{Arrow65, Pratt64}. Embedding mean--variance preferences into mechanism design captures risk aversion under a known distribution, complementing work on ambiguity and robust pricing \citep[e.g.,][]{BergemannMorris05}.
+
+\paragraph{Paper Organization.}
+Section~\ref{sec:model} introduces the model, payment rules, and general revenue--risk comparative statics. Section~\ref{sec:modelA-results} establishes the global Model~A solution, reciprocal-value ironing, and the exact risk-regularity characterization. Section~\ref{sec:modelB-results} develops the Model~B scalar reduction, three-region structure, and exact posted-price optimality conditions. Section~\ref{sec:conclusion} concludes; the appendices provide proofs, algorithms, and supplementary analyses.
+
+
+\section{Model and Objectives}
+\label{sec:model}
+
+We consider a seller facing a single risk-neutral buyer whose private valuation $v$ is drawn from a continuous distribution $F$ on $[0,v_{\max}]$, with $F(0)=0$, $F(v_{\max})=1$, and $F\in C^2((0,v_{\max}))$ with strictly positive interior density $f=F'$. The lower endpoint zero is a substantive support restriction rather than a translation normalization; no boundedness of $f$ at the endpoints is imposed. Throughout, $\lambda\ge0$ denotes the seller's weight on revenue variance, and comparative statics in $\lambda$ hold $F$ and the payment model fixed.
+
+We index buyer types equivalently by the upper-tail quantile $q=1-F(v)\sim U[0,1]$, where $q=0$ is the highest valuation and $q=1$ the lowest, with inverse demand $v(q)=F^{-1}(1-q)$ satisfying $v(0)=v_{\max}=:V$, $v(1)=0$, and $v'(q)<0$ on $(0,1)$. Posting price $v(q)$ sells with probability $q$ and yields expected revenue $R(q)=qv(q)$, whose derivative $\psi(q)=R'(q)$ is marginal revenue (the Myerson virtual value). Our smoothness assumptions imply $v,R\in C^2((0,1))$. Primes denote derivatives with respect to the displayed argument, and $g(a+),g(a-)$ denote one-sided limits. Let
+\[
+ R_*:=\max_{q\in[0,1]}R(q),\qquad
+ a_m:=\max\arg\max_{q\in[0,1]}R(q),\qquad
+ v_m:=v(a_m).
+\]
+Continuity, interior positivity of $R$, and $R(0)=R(1)=0$ imply $R_*>0$ and $a_m\in(0,1)$. We call $a_m$ the rightmost monopoly quantile and $v_m$ the monopoly reserve (the lowest revenue-maximizing posted price).
+
+We write $\mathbb{E}$ for expectation and $\Var[Y]=\mathbb{E}[(Y-\mathbb{E}[Y])^2]$ for variance; a subscript $q$ averages over $q\sim U[0,1]$, while conditioning on $q$ holds the buyer's type fixed. \emph{Ex ante}, \emph{interim}, and \emph{ex post} refer respectively to stages before the type is drawn, after the type is known but before lottery realization, and after allocations and transfers are realized.
+
+\begin{definition}[Regularity]
+\label{def:regularity}
+A distribution $F$ is (Myerson) regular if marginal revenue $\psi(q)=R'(q)$ is nonincreasing on $(0,1)$.
+\end{definition}
+
+\paragraph{Mechanisms and Incentive Compatibility.}
+A direct mechanism $\M=(x,p)$ specifies an allocation probability $x:[0,1]\to[0,1]$ and a nonnegative interim expected transfer $p:[0,1]\to\mathbb{R}_{\ge 0}$ (ruling out seller-to-buyer subsidies); in value space, $x(v)$ and $p(v)$ abbreviate $x(1-F(v))$ and $p(1-F(v))$. Incentive compatibility (IC) and interim individual rationality (IR, our default participation concept unless stated otherwise) require, for all $q,t\in[0,1]$,
+\[
+ u(q):=v(q)x(q)-p(q)\ge v(q)x(t)-p(t)
+ \qquad\text{and}\qquad
+ u(q)\ge 0.
+\]
+Since $v(1)=0$ and $p(1)\ge 0$, IR implies $p(1)=u(1)=0$. By Myerson's characterization \citep{Myerson81,MilgromSegal02}, $(x,p)$ is IC and IR with $p\ge 0$ if and only if $x(q)$ is nonincreasing (nondecreasing in $v$) and
+\begin{equation}
+\label{eq:payment_identity}
+    p(q)=v(q)x(q)+\int_{q}^{1} x(z)v'(z)\,dz,
+\end{equation}
+which implies $p(q)=0$ whenever $x(q)=0$, and expresses expected revenue $\mu$ via virtual surplus:
+\begin{equation}
+\label{eq:rev_equals_virtual}
+\mu:=\int_{0}^{1} p(q)\,dq
+=\int_{0}^{1} x(q)\psi(q)\,dq.
+\end{equation}
+Let $\K$ denote the set of all such feasible schedules $(x,p)$. Identifying schedules that agree almost everywhere (a.e.) and taking right-hand limits at interior jumps as our canonical representative, every $(x,p)\in\K$ admits the cutoff representation
+\begin{equation}\label{eq:cutoff_representation}
+ x(q)=\int_{[0,1]}\ind\{q<t\}\,\nu(dt),\qquad
+ p(q)=\int_{[0,1]}v(t)\ind\{q<t\}\,\nu(dt),\qquad 0<q<1,
+\end{equation}
+for a probability measure $\nu$ on $[0,1]$ (where mass at $1$ yields constant allocation, unused mass sits at the null cutoff $0$, and $\mu=\int_{[0,1]} R(t)\,\nu(dt)\le R_*$).
+
+\paragraph{Mean--Variance Objectives.}
+Let $T$ denote realized seller revenue, with expectation $\mathbb{E}[T]=\mu$ and variance $D:=\Var[T]$, so the seller evaluates a mechanism by $\mu-\lambda D$. The risk weight $\lambda\ge 0$ has inverse monetary units: scaling valuations and transfers by $k>0$ maps $k\mu-\lambda k^2 D = k(\mu - k\lambda D)$, so rescaling currency by $k$ corresponds to replacing $\lambda$ by $\lambda/k$ (numerical thresholds such as $\lambda>9$ below refer to the stated support $[0,1]$). Because \eqref{eq:payment_identity} pins down $p$ from $x$, we write both objectives as functionals of $x$.
+
+\medskip
+\noindent\textbf{Model A: Unconditional Payments.}
+Type $q$ pays $T=p(q)$ deterministically regardless of whether the allocation lottery succeeds, so $D=\Var_q[p(q)]$ and revenue varies only across buyer types:
+\begin{equation}
+\label{eq:modelA_obj}
+    \Phi_{\mathrm{A}}(x)
+    =\mathbb{E}_{q}[p(q)]-\lambda\,\Var_{q}[p(q)]
+    =\mu+\lambda\mu^2-\lambda\mathbb{E}_q[p(q)^2].
+\end{equation}
+
+\medskip
+\noindent\textbf{Model B: Allocation-Contingent Payments.}
+The buyer pays nothing when unallocated and pays the deterministic conditional price $r(q):=p(q)/x(q)$ upon allocation (setting $r(q):=0$ where $x(q)=0$), so realized revenue $T$ equals $r(q)$ with probability $x(q)$ and $0$ with probability $1-x(q)$. For deterministic conditional prices, ex post IR ($r(q)\le v(q)$ on $\{x>0\}$) coincides with interim IR because $u(q)=x(q)(v(q)-r(q))$. Since $\mathbb{E}[T\mid q]=p(q)$ and $\Var[T\mid q]=p(q)^2/x(q)-p(q)^2$ on $\{x>0\}$, the law of total variance gives $D=\Var[T]=S(x)-\mu^2$, where
+\[
+S(x) := \mathbb{E}[T^2]=\int_{0}^{1}\frac{p(q)^2}{x(q)}\,dq=\int_0^1 x(q)r(q)^2\,dq,
+\]
+with the exact convention $p(q)^2/x(q)=0$ when $x(q)=p(q)=0$. The Model~B objective is therefore
+\begin{equation}
+\label{eq:modelB_obj}
+    \Phi_{\mathrm{B}}(x)
+    =\mu-\lambda\bigl(S(x)-\mu^2\bigr)
+    =\mu+\lambda\mu^2-\lambda S(x).
+\end{equation}
+
+For any fixed $(x,p)\in\K$, both models yield the same mean $\mu$, while
+\[
+\Phi_{\mathrm A}(x)-\Phi_{\mathrm B}(x)
+=\lambda\int_0^1 x(q)\bigl(1-x(q)\bigr)r(q)^2\,dq \ge 0,
+\]
+strictly so whenever $\lambda>0$ and $0<x(q)<1$ with $p(q)>0$ on a set of positive measure. Proposition~\ref{prop:strict_transfer_value} shows that strict dominance persists after each model is separately optimized.
+
+\begin{remark}[The Revelation Principle and Deterministic Transfers]
+\label{rem:revelation_principle}
+While the Revelation Principle preserves the joint distribution of allocations and transfers in a direct mechanism, restricting to deterministic unconditional transfers $p(q)$ in Model~A and deterministic conditional prices $r(q)=p(q)/x(q)$ in Model~B is also without loss of generality for a variance-averse seller. In Model~A, replacing a random transfer $\tilde{T}(q)$ by $p(q)=\mathbb{E}[\tilde{T}(q)]$ eliminates $\mathbb{E}_q[\Var[\tilde{T}\mid q]]$ in the law of total variance without altering $\mu$, IC, or interim IR. In Model~B, where unallocated types pay zero, replacing a random conditional transfer $\tilde{T}_1(q)$ on $\{x(q)>0\}$ by its conditional mean $r(q)=p(q)/x(q)$ preserves $\mu$, IC, and interim IR while lowering $\mathbb{E}[\tilde{T}_1(q)^2]\ge r(q)^2$ by Jensen's inequality (strictly whenever $\lambda>0$ and conditional transfer noise is nondegenerate on a positive-measure set).
+\end{remark}
+
+\paragraph{Existence of Optimal Mechanisms.}
+For either model and every $\lambda\ge0$, an optimal mechanism in $\K$ exists. Given a maximizing sequence $(x_n,p_n)\in\K$, Helly's selection theorem yields a subsequence $x_{n_k}\to x$ a.e.\ for some nonincreasing $x:[0,1]\to[0,1]$. Since $\int_0^1|v'(q)|\,dq=V$, dominated convergence in \eqref{eq:payment_identity} gives $p_{n_k}\to p$ a.e.\ with $0\le p_{n_k}\le v x_{n_k}\le V$, implying convergence of $\mu$ and $\mathbb{E}_q[p^2]$ in Model~A. In Model~B, $p_{n_k}^2/x_{n_k}\to p^2/x$ where $x>0$, and $0\le p_{n_k}^2/x_{n_k}\le V^2 x_{n_k}\to 0$ where $x=0$, so dominated convergence gives $S(x_{n_k})\to S(x)$ and the limit $(x,p)\in\K$ attains the maximum.
+
+\begin{proposition}[The revenue--risk trade-off in either transfer model]\label{prop:common_risk_statics}
+Fix a distribution satisfying Section~\ref{sec:model} and one model $M\in\{\mathrm A,\mathrm B\}$. For any globally optimal mechanism at risk weight $\lambda_i$, let $\mu_i$ be its mean revenue and $D_i$ its realized-revenue variance: $D_i=\Var_q[p_i]$ in Model~A and $D_i=S(x_i)-\mu_i^2$ in Model~B. For $0\le\lambda_1<\lambda_2$,
+\[
+ D_2\le D_1,\qquad
+ \lambda_1(D_1-D_2)\le\mu_1-\mu_2\le\lambda_2(D_1-D_2).
+\]
+Thus both mean revenue and variance weakly decrease as $\lambda$ rises, for any choice of global optimizers. The optimal value $V_M(\lambda)=\max_{(x,p)\in\K}\{\mu(x)-\lambda D(x)\}$ is nonincreasing and convex in $\lambda$, with $V_M'(\lambda)=-D_\lambda$ at any differentiability point $\lambda>0$.
+\end{proposition}
+\begin{proof}
+Optimality at $\lambda_1,\lambda_2$ gives $\mu_1-\lambda_1D_1\ge\mu_2-\lambda_1D_2$ and $\mu_2-\lambda_2D_2\ge\mu_1-\lambda_2D_1$, which combine to yield the stated inequalities. As a supremum of affine nonincreasing functions of $\lambda$, $V_M$ is convex and nonincreasing, with supporting slope $-D_\lambda$ at $\lambda$.
+\end{proof}
+When variance strictly falls between $\lambda_1$ and $\lambda_2$, the expected revenue sacrificed per unit of variance reduction lies in $[\lambda_1,\lambda_2]$. Ordering individual types' allocations or prices requires the model-specific characterizations in Sections~\ref{sec:modelA-results} and~\ref{sec:modelB-results}.
+
+\section{Model A: Optimal Mechanism Characterization}
+\label{sec:modelA-results}
+
+We now characterize optimal mechanisms under unconditional payments (Model~A) for arbitrary smooth value distributions. Section~\ref{sec:modelA-general} solves the general problem via a convex-envelope construction on reciprocal valuations (Theorem~\ref{A:thm:main}) and shows that permitting unconditional payments strictly improves the seller's optimal payoff relative to Model~B (Proposition~\ref{prop:strict_transfer_value}). Section~\ref{sec:modelA-regularity} defines \emph{risk regularity}, characterizes when no ironing is needed across risk weights, and derives the closed-form screening differential equation and its expected-utility interpretation. Section~\ref{sec:modelA-statics} establishes finite-risk comparative statics and limiting regimes, and Section~\ref{sec:modelA-uniform} illustrates the theory analytically for uniform valuations.
+
+\subsection{General Solution via Reciprocal-Value Ironing}
+\label{sec:modelA-general}
+
+When convenient, we view $\Phi_{\mathrm A}$ as a functional of the induced payment schedule $p$. Without imposing any distributional regularity condition on $F$, we construct the unique Model~A optimum from a distribution-dependent convex envelope and a single scalar equation. Define the reciprocal-value obstacle $H$ and its greatest convex minorant ($\operatorname{gcm}$, the highest convex function on $[0,1)$ lying pointwise below $H$) by
+\begin{equation}\label{A:eq:obstacle}
+ H(0)=0,\qquad H(q)=\frac1{v(q)}\quad(0<q<1),
+ \qquad C=\operatorname{gcm}_{[0,1)}H.
+\end{equation}
+Anchoring $H(0)=0$ ensures that $C$ starts at the origin despite $\lim_{q\downarrow0}1/v(q)=1/V$. Convexifying $H$ irons out non-convexities: affine segments where $C<H$ pool intervals of buyer types into a common lottery, while its nondecreasing derivative $h=C'$ and associated Stieltjes slope-increment measure $\mathrm{d}h$ ($\mathrm{d}h(t)=h'(t)\,\mathrm{d}t$ where $h$ is differentiable) preserve allocation monotonicity. Recall $R_*=\max_{q\in[0,1]}qv(q)$ and $a_m=\max\arg\max_{q\in[0,1]}qv(q)$, and write
+\begin{equation}\label{A:eq:definitions}
+ \begin{split}
+ c&=1/R_*,\qquad
+ h(q)=C'(q),\qquad h(0)=c,\\
+ J(q)&=\int_{(0,q]} C(t)\dd h(t)
+      =C(q)h(q)-\int_0^q h(t)^2\,dt.
+ \end{split}
+\end{equation}
+Appendix~\ref{app:general_model_a_proof} shows that $h$ is continuous, nondecreasing, and locally Lipschitz on $(0,1)$, with $C(q)=cq$ on $[0,a_m]$ and $J(q)>0$ for $q>a_m$.
+
+\begin{theorem}[General Model A optimum]\label{A:thm:main}
+Under the distributional assumptions of Section~\ref{sec:model} (so $v:[0,1]\to[0,V]$ is continuous, $v(0)=V>0$, $v(1)=0$, and $v\in C^2((0,1))$ with $v'<0$), consider Model~A over $(x,p)\in\K$ with objective $\Phi_{\mathrm A}(x)=\mu-\lambda\Var_q[p(q)]$. Define $H,C,h,J$ by \eqref{A:eq:obstacle}--\eqref{A:eq:definitions}, let $a_m$ be the rightmost monopoly quantile and $v_m=v(a_m)$ the monopoly reserve, and write $[z]_+=\max\{z,0\}$. For every $\lambda>0$, the scalar equation
+\begin{equation}\label{A:eq:root}
+ \mathcal T(b):=\frac{(1-b)h(b)+C(b)}{J(b)}=\frac1{2\lambda},
+ \qquad a_m<b<1,
+\end{equation}
+has a solution, and all solutions yield the same mechanism. Let $b_\lambda\in(a_m,1)$ be the smallest solution, define the exclusion valuation threshold $v_2(\lambda):=v(b_\lambda)\in(0,v_m)$, and put $J_\lambda=J(b_\lambda)$ and $h_\lambda=h(b_\lambda)$. Then
+\begin{equation}\label{A:eq:solution}
+ x_\lambda(q)=\pos{1-\frac{J(q)}{J_\lambda}},\qquad
+ p_\lambda(q)=\frac{\pos{h_\lambda-h(q)}}{J_\lambda}
+ \qquad(0\le q<1),
+\end{equation}
+with $x_\lambda(1)=p_\lambda(1)=0$, is globally optimal in $\K$ and unique up to null sets; its canonical representative is Lipschitz continuous on $[0,1]$, with no interior or boundary jumps.
+
+The optimal allocation partitions types into three regions:
+\begin{align*}
+ x_\lambda(q)&=1 &&(q\le a_m,\ \text{i.e., }v\ge v_m),\\
+ 0<x_\lambda(q)&<1 &&(a_m<q<b_\lambda,\ \text{i.e., }v_2(\lambda)<v<v_m),\\
+ x_\lambda(q)&=0 &&(q\ge b_\lambda,\ \text{i.e., }v\le v_2(\lambda)).
+\end{align*}
+On any interval where $C$ is affine---in particular, on every open ironed pool where $C<H$---both $x_\lambda$ and $p_\lambda$ are constant. Fully allocated types ($v\ge v_m$) pay the common fee $P_\lambda^{\mathrm A}:=(h_\lambda-c)/J_\lambda<\min\{v_m,s_\lambda\}$, and the mean revenue $\mu_\lambda$, auxiliary payment benchmark $s_\lambda$, and optimal objective $\Phi_{\mathrm A}^*=V_{\mathrm A}(\lambda)$ satisfy
+\begin{align}
+ \mu_\lambda&=\frac{b_\lambda h_\lambda-C(b_\lambda)}{J_\lambda},
+ &s_\lambda&=\frac{h_\lambda}{J_\lambda}
+             =\mu_\lambda+\frac1{2\lambda},\label{A:eq:mean}\\
+ \Phi_{\mathrm A}^*&=\frac{\mu_\lambda}{2}+\frac{\lambda}{J_\lambda}.
+ \label{A:eq:value}
+\end{align}
+\end{theorem}
+
+Economically, the optimal mechanism separates buyers at two thresholds without any discontinuity in allocation or payment: buyers with $v\ge v_m$ receive the item for certain at the discounted fee $P_\lambda^{\mathrm A}<v_m$; intermediate buyers with $v\in(v_2(\lambda),v_m)$ choose from a continuous menu of interior lotteries (with flat pools where $C<H$); and buyers below $v_2(\lambda)=v(b_\lambda)$ are excluded. Because $b_\lambda\in(a_m,1)$ for every $\lambda>0$, the interior screening region $(a_m,b_\lambda)$ is always nonempty, so posted pricing is never optimal. The scalar $s_\lambda=\mu_\lambda+1/(2\lambda)$ serves as an endogenous payment benchmark governing the marginal mean--variance trade-off rather than a price paid by any type, since $p_\lambda(q)\le P_\lambda^{\mathrm A}<s_\lambda$ everywhere.
+
+Why does the full-allocation cutoff remain pinned at the risk-neutral monopoly reserve $v_m=v(a_m)$ for every $\lambda>0$, and what is being ironed? Because $H(q)/q=1/(qv(q))=1/R(q)$ achieves its minimum of $c=1/R_*$ at $a_m$, the initial affine segment of the convex envelope from the origin is $C(q)=cq$ throughout $[0,a_m]$ (and ends at $a_m$). Thus $\mathrm{d}h=0$ and $J(q)=0$ on $[0,a_m]$, pinning $x_\lambda(q)=1$ there for every finite $\lambda>0$. Beyond $a_m$, whereas Myerson's risk-neutral ironing concavifies the revenue curve $R(q)=qv(q)$, variance aversion under unconditional payments convexifies the reciprocal-value obstacle $1/v(q)$. Crucially, the envelope $C$ depends only on $F$ and fixes every potential pooling interval once and for all, while $\lambda$ enters solely through the scalar denominator $J(b_\lambda)$ determined by \eqref{A:eq:root}. Appendix~\ref{app:general_model_a_proof} establishes global optimality and uniqueness directly over $\K$, and Appendix~\ref{app:computation_model_a} provides a linear-time finite-grid algorithm.
+
+Because the unique Model~A optimum always uses interior lotteries on $(a_m,b_\lambda)$, Theorem~\ref{A:thm:main} immediately implies that allowing unconditional payments strictly raises the seller's optimal objective at every positive risk weight.
+
+\begin{proposition}[Value of permitting unconditional payments]\label{prop:strict_transfer_value}
+Fix a distribution satisfying Theorem~\ref{A:thm:main}. Let $V_{\mathrm A}(\lambda)$ and $V_{\mathrm B}(\lambda)$ be the globally optimized mean--variance objectives under the two transfer rules, with the same IC, interim-IR, and nonnegative-payment requirements. Then
+\[
+ V_{\mathrm A}(\lambda)>V_{\mathrm B}(\lambda)\quad(\lambda>0),
+ \qquad V_{\mathrm A}(0)=V_{\mathrm B}(0)=R_*.
+\]
+\end{proposition}
+\begin{proof}
+If $V_{\mathrm A}(\lambda)=V_{\mathrm B}(\lambda)$ at $\lambda>0$, any Model~B optimizer would also optimize Model~A because $\Phi_{\mathrm A}(x)\ge\Phi_{\mathrm B}(x)$ pointwise on $\K$. Uniqueness in Theorem~\ref{A:thm:main} would identify its allocation with $x_\lambda$, which satisfies $0<x_\lambda<1$ and $p_\lambda>0$ on the nonempty interval $(a_m,b_\lambda)$. Setting $r_\lambda=p_\lambda/x_\lambda$ on trade gives
+\[
+ \Phi_{\mathrm A}(x_\lambda)-\Phi_{\mathrm B}(x_\lambda)
+ =\lambda\int_0^1x_\lambda(q)\bigl(1-x_\lambda(q)\bigr)r_\lambda(q)^2\,dq>0,
+\]
+a contradiction. At $\lambda=0$, both models maximize expected revenue $R_*$.
+\end{proof}
+
+When nonrefundable upfront fees are feasible, shifting within-type lottery risk onto the risk-neutral buyer strictly improves the seller's mean--variance payoff (at the expense of negative ex post buyer utility when a lottery fails). Note that although moving from Model~B to Model~A at a \emph{fixed} lottery mechanism leaves expected revenue unchanged and strictly lowers variance, comparing the two models' \emph{respective optimal mechanisms} can reverse either comparison: Model~A's higher optimal payoff can come with lower expected revenue or even higher variance than the Model~B optimum (see Table~\ref{tab:uniform_revenue_risk}).
+
+
+\subsection{Risk Regularity and Closed-Form Screening}
+\label{sec:modelA-regularity}
+
+We next characterize when the reciprocal-value envelope $C$ requires no ironing on the screening region, yielding an explicit differential equation and closed-form solution.
+
+\begin{definition}[Risk Regularity]
+\label{def:risk-regularity}
+For a distribution $F$ supported on $[0,v_{\max}]$ with quantile $q(v)=1-F(v)$ and rightmost monopoly quantile $a_m=\max\arg\max_{q\in[0,1]}qv(q)$, let
+\[
+\kappa(q):=\frac{v(q)}{v'(q)}<0\qquad(0<q<1),
+\]
+so $-\kappa(q)=-(\mathrm{d}\log v(q)/\mathrm{d}q)^{-1}$ is the inverse semi-elasticity of valuation with respect to quantile. We say that $F$ is \emph{risk regular} if $1+\kappa'(q)\ge 0$ for all $q\in(0,1)$, and \emph{tail risk regular} (or risk regular below the monopoly reserve) if $1+\kappa'(q)\ge 0$ for all $q\in[a_m,1)$.
+\end{definition}
+
+Since $\kappa'(q)=1-v(q)v''(q)/(v'(q))^2$, the condition $1+\kappa'(q)\ge 0$ is equivalent to the curvature bound
+\[
+2-\frac{v(q)v''(q)}{(v'(q))^2}\ge 0,
+\]
+or $f'(v)\ge -2f(v)/v$ in value space, which restricts how rapidly the density can decay. Concavity of inverse demand in quantile space ($v''(q)\le 0$, equivalently $f'(v)\ge 0$) suffices for both Myerson regularity and risk regularity, though in general neither condition implies the other (Appendix~\ref{app:regularity}). Geometrically, $H''(q)=\frac{v'(q)^2}{v(q)^3}(1+\kappa'(q))$, so risk regularity is precisely convexity of $1/v(q)$.
+
+\begin{corollary}[Exact boundary for no ironing in Model~A]\label{thm:optimal_mechanism_model_a}
+Under the assumptions and notation of Theorem~\ref{A:thm:main}, with $\kappa=v/v'$, the following are equivalent:
+\begin{enumerate}
+\item For every $\lambda>0$, the unique Model~A optimum requires no ironing on $(a_m,1)$, i.e., $\{q\in(a_m,b_\lambda):C(q)<H(q)\}=\emptyset$.
+\item $C(q)=1/v(q)$ for all $q\in[a_m,1)$.
+\item $1/v(q)$ is convex on $[a_m,1)$, equivalently $F$ is tail risk regular ($1+\kappa'(q)\ge0$ on $[a_m,1)$).
+\end{enumerate}
+In particular, global risk regularity ($1+\kappa'(q)\ge0$ on $(0,1)$) is sufficient. Under these equivalent conditions,
+\[
+ C(q)=\begin{cases}cq,&0\le q\le a_m,\\1/v(q),&a_m\le q<1,\end{cases}
+ \qquad h(q)=-\frac{v'(q)}{v(q)^2}\quad(q>a_m),
+\]
+and Theorem~\ref{A:thm:main} reduces to the un-ironed screening construction with $J(b)=\int_{a_m}^b h'(t)/v(t)\,dt$. Conversely, if these conditions fail, there exists $\lambda_*>0$ such that for every $\lambda>\lambda_*$, the unique Model~A optimum strictly irons on a nonempty open subinterval of $(a_m,b_\lambda)$.
+\end{corollary}
+\begin{proof}
+Writing $\kappa=v/v'$, direct differentiation on $(0,1)$ gives
+\[
+ H''(q)=\frac{v'(q)^2}{v(q)^3}\bigl(1+\kappa'(q)\bigr).
+\]
+Because $v'(q)^2/v(q)^3>0$, convexity of $H(q)=1/v(q)$ on $[a_m,1)$ is equivalent to $1+\kappa'(q)\ge0$ on $(a_m,1)$, and by continuity of $\kappa'$ at $a_m\in(0,1)$, on $[a_m,1)$. If $C(q)=H(q)$ on $[a_m,1)$, convexity of $C$ implies statement~3. Conversely, assume statement~3 and let $\widetilde C(q)$ denote the displayed piecewise function. By definition of $R_*=1/c=\max_{z\in[0,1]}zv(z)$, we have $cq\le 1/v(q)=H(q)$ for all $q\in(0,a_m]$, with equality at $0$ and $a_m$. At the interior maximizer $a_m$, $R'(a_m)=0$ implies $H'(a_m)=H(a_m)/a_m=c$. Since $H'$ is nondecreasing on $[a_m,1)$, $\widetilde C$ is continuously differentiable with nondecreasing derivative on $[0,1)$, hence convex and everywhere at most $H$. Lemma~\ref{A:lem:geometry} gives $C(q)=cq$ on $[0,a_m]$ and $C\le H$ on $[a_m,1)$, so $C=\widetilde C$, proving $2\iff 3$ and the reduced formulas.
+
+Clearly $2\implies 1$. Suppose statement~2 fails, so $C(q_0)<H(q_0)$ at some $q_0\in(a_m,1)$, and let $(\alpha,\beta)$ be the connected component of $\{q\in(0,1):C(q)<H(q)\}$ containing $q_0$. By Lemma~\ref{A:lem:geometry}, $C$ is affine on $(\alpha,\beta)$, whereas $h=C'$ is continuous, satisfies $h(a_m)=c$ and $h(q)>c$ for all $q>a_m$, and diverges as $q\uparrow 1$. Hence $a_m<\alpha<\beta<1$. Lemma~\ref{A:lem:scalar} then gives $0<\mathcal T(\beta)<\infty$. Setting $\lambda_*=1/(2\mathcal T(\beta))>0$, monotonicity of $\mathcal T$ implies $b_\lambda>\beta$ for every $\lambda>\lambda_*$, so $(\alpha,\beta)\subset(a_m,b_\lambda)$ is a strict ironed pool in $x_\lambda$, contradicting statement~1.
+\end{proof}
+
+Notice that the weak inequality $1+\kappa'\ge 0$ allows intervals where $1/v(q)$ is intrinsically affine, producing flat segments without envelope separation ($C=H$). More generally, for any distribution, define a \emph{contact point} as a quantile where $C(q)=H(q)$ and a \emph{contact interval} as an interval of contact points. On every open contact interval inside $(a_m,b_\lambda)$, we have $h(q)=H'(q)=-v'(q)/v(q)^2$ and $p_\lambda(q)-s_\lambda=-h(q)/J_\lambda$, so differentiating \eqref{A:eq:solution} yields the separable linear ordinary differential equation (ODE)
+\begin{equation}\label{eq:payment_ode}
+ p'(q)=-\bigl(p(q)-s_\lambda\bigr)\frac{1+\kappa'(q)}{\kappa(q)},
+\end{equation}
+paired with $x'(q)=p'(q)/v(q)$, whereas $x'=p'=0$ on affine pooling intervals where $C<H$ (with $C$ supplying the matching conditions across pieces). Moreover, because the smallest root $b_\lambda$ is always a contact point with $C(b_\lambda)=1/v(b_\lambda)$ and $h_\lambda=-v'(b_\lambda)/v(b_\lambda)^2$ (Lemma~\ref{A:lem:scalar}), \eqref{A:eq:mean} yields the boundary identity $\mu_\lambda=s_\lambda\bigl(b_\lambda+\kappa(b_\lambda)\bigr)$ for every smooth distribution.
+
+Because \eqref{eq:payment_ode} is linear and separable, it integrates in closed form on every open contact interval---and across the entire screening region $(a_m,b_\lambda)$ whenever $F$ is tail risk regular.
+
+\begin{corollary}[Closed-Form Screening Path]
+\label{cor:closed_form}
+In Model~A, let $\lambda>0$, write $\mu=\int_0^1p(q)\,dq$, set $s=\mu+1/(2\lambda)$, and let $\kappa=v/v'$. On any open screening interval where \eqref{eq:payment_ode} holds (with $s$ in place of $s_\lambda$), its general solution is
+\[
+p(q) = s + K_0 \frac{v'(q)}{v(q)^2},
+\]
+for an integration constant $K_0\in\mathbb{R}$. Under tail risk regularity (and hence under global risk regularity), the unique optimal screening payment in Corollary~\ref{thm:optimal_mechanism_model_a} pastes continuously into exclusion at $b_\lambda\in(a_m,1)$ with $p_\lambda(b_\lambda)=0$ and $s=s_\lambda$:
+\[
+p_\lambda(q) = s_\lambda \left[ 1 - \frac{v(b_\lambda)^2 / v'(b_\lambda)}{v(q)^2 / v'(q)} \right]\qquad(a_m\le q\le b_\lambda),
+\]
+and $x_\lambda(q)$ is recovered from $x_\lambda'(q)=p_\lambda'(q)/v(q)$ with $x_\lambda(b_\lambda)=0$ and $x_\lambda(a_m)=1$.
+\end{corollary}
+\begin{proof}
+Let $h_0=-v'/v^2>0$. Since $h_0'/h_0 = v''/v' - 2v'/v = -(1+\kappa')/\kappa$, \eqref{eq:payment_ode} is equivalent to $((p-s)/h_0)'=0$, giving $p=s+K_0 v'/v^2$ (including $K_0=0$) without dividing by $p-s$. Imposing $p_\lambda(b_\lambda)=0$ fixes $K_0=-s_\lambda v(b_\lambda)^2/v'(b_\lambda)$.
+\end{proof}
+
+Under tail risk regularity, Corollary~\ref{cor:closed_form} reduces solving Model~A to a single equation in $b_\lambda$ (or equivalently $v_2(\lambda)=v(b_\lambda)$): for a trial cutoff $b\in(a_m,1)$, both $p$ and $x$ on $(a_m,b)$ scale linearly with $s$, so $x(a_m)=1$ expresses $s$ explicitly as a function of $b$, and mean consistency $\mathbb{E}[p]=s-1/(2\lambda)$ then pins down $b=b_\lambda$ (yielding a cubic equation under uniform values in Example~\ref{ex:uniform}). Finally, the screening ODE \eqref{eq:payment_ode} clarifies the precise connection between Model~A and expected-utility seller risk aversion.
+
+\begin{remark}[Connection to expected-utility seller risk aversion]
+\label{rem:expected_utility_connection}
+Consider an expected-utility seller with unconditional payments and a twice-differentiable Bernoulli utility $U$ satisfying $U'(p)>0$ and $U''(p)<0$ along a smooth interior screening arc. Optimal-control conditions yield
+\[
+p'(q) = \frac{U'(p(q))}{-U''(p(q))}\frac{1+\kappa'(q)}{\kappa(q)},
+\]
+where the distribution enters through $(1+\kappa'(q))/\kappa(q)$ and seller preferences enter through absolute risk tolerance $U'/(-U'')$. In Model~A, perturbing the objective $\mu+\lambda\mu^2-\lambda\mathbb{E}_q[p^2]$ around trial mean revenue $\mu$ induces the effective quadratic utility
+\[
+U_\mu(p)=(1+2\lambda\mu)p-\lambda p^2,
+\]
+which is strictly concave and strictly increasing for $p<s:=\mu+1/(2\lambda)$ (a bound satisfied everywhere along the optimal trajectory in Theorem~\ref{A:thm:main}), with absolute risk tolerance $U_\mu'(p)/(-U_\mu''(p))=s-p>0$. Substituting $s-p(q)$ recovers \eqref{eq:payment_ode} at $s=s_\lambda$, explaining why both models share the same smooth-arc screening equation and regularity condition---as well as continuity and full allocation exactly above the lowest monopoly price \citep[Theorem~10]{Siedner20}---while differing globally through the fixed-point requirement $\mu=\int_0^1 p(q)\,dq$.
+\end{remark}
+
+
+\subsection{Comparative Statics and Limiting Mechanisms}
+\label{sec:modelA-statics}
+
+While Proposition~\ref{prop:common_risk_statics} established that greater risk aversion weakly reduces expected revenue and variance in either payment model, Theorem~\ref{A:thm:main}'s explicit envelope formulas yield sharp finite-$\lambda$ comparative statics for individual allocations, buyer surplus, and payments across arbitrary smooth distributions, together with small- and large-risk limits.
+
+\begin{corollary}[Allocation comparative statics]\label{A:cor:comparative}
+For the unique Model~A mechanisms in Theorem~\ref{A:thm:main}, hold the distribution fixed and let $0<\lambda_1<\lambda_2$. Then
+\[
+ b_{\lambda_1}\le b_{\lambda_2},\qquad
+ J_{\lambda_1}<J_{\lambda_2},\qquad
+ x_{\lambda_1}(q)\le x_{\lambda_2}(q)\quad\text{for all }q\in[0,1],
+\]
+while the full-allocation boundary $a_m$ is independent of $\lambda$ (and $b_\lambda$ can jump across an affine interval of $C$ as $\lambda$ varies).
+\end{corollary}
+\begin{proof}
+As $\lambda$ increases, $1/(2\lambda)$ strictly decreases while $\mathcal T$ is nonincreasing, ordering the smallest roots $b_{\lambda_1}\le b_{\lambda_2}$. If $J_{\lambda_1}=J_{\lambda_2}$, then $h$ and hence $\mathcal T$ would be constant on $[b_{\lambda_1},b_{\lambda_2}]$, contradicting $\mathcal T(b_{\lambda_1})>\mathcal T(b_{\lambda_2})$. Thus $J_{\lambda_1}<J_{\lambda_2}$, and $x_\lambda(q)=[1-J(q)/J_\lambda]_+$ increases weakly with $J_\lambda$.
+\end{proof}
+
+Greater variance aversion expands lottery access on both the extensive and intensive margins---admitting lower-value types and weakly raising allocation probabilities across $(a_m,b_\lambda)$---while keeping certain allocation pinned at $a_m$. When $b_\lambda$ crosses an affine segment of $C$, an entire ironed pool enters trade simultaneously, causing $b_\lambda$ to jump in $\lambda$ even though $x_\lambda(\cdot)$ remains continuous in $q$ at every fixed $\lambda$.
+
+\begin{corollary}[Buyer surplus and payments in Model A]\label{cor:A_buyer_payment_statics}
+Under the assumptions of Theorem~\ref{A:thm:main}, the ex ante trade probability $A_\lambda:=\int_0^1x_\lambda(q)\,dq$, expected gross allocated value $B_\lambda:=\int_0^1v(q)x_\lambda(q)\,dq$, and interim buyer utility $u_\lambda(q):=-\int_q^1x_\lambda(t)v'(t)\,dt$ all weakly increase with $\lambda>0$, whereas the full-allocation fee $P_\lambda^{\mathrm A}=(h_\lambda-c)/J_\lambda$ strictly decreases with $\lambda>0$. For any fixed screened quantile $q\in(a_m,1)$, $p_\lambda(q)$ is non-monotone in $\lambda$.
+\end{corollary}
+\begin{proof}
+Weak monotonicity of $A_\lambda$, $B_\lambda$, and $u_\lambda(q)$ follows from Corollary~\ref{A:cor:comparative} by integrating $x_\lambda$ against $1$, $v\ge0$, and $-v'>0$. For the top-region fee,
+\[
+ \frac{1}{P_\lambda^{\mathrm A}}
+ =\frac{\int_{(a_m,b_\lambda]}H(t)\dd h(t)}{h(b_\lambda)-c}
+\]
+averages the strictly increasing function $H$ against $\mathrm{d}h$; raising $\lambda$ strictly increases $h(b_\lambda)$ and adds positive mass only at higher quantiles, strictly raising $1/P_\lambda^{\mathrm A}$. Finally, for any fixed $q\in(a_m,1)$, $p_\lambda(q)=0$ for small $\lambda$ (when $b_\lambda\le q$), becomes strictly positive once $b_\lambda>q$, and vanishes as $\lambda\to\infty$ by Corollary~\ref{A:cor:limits} below.
+\end{proof}
+
+Lower seller expected revenue (Proposition~\ref{prop:common_risk_statics}) thus coexists with broader trade and higher buyer surplus: incentive compatibility translates lottery concessions for lower types into higher information rents and a strictly lower fee $P_\lambda^{\mathrm A}$ for top types.
+
+\begin{corollary}[Small- and large-risk limits]\label{A:cor:limits}
+For the Model~A solution in Theorem~\ref{A:thm:main} with $F$ fixed, as $\lambda\downarrow0$, $b_\lambda\to a_m$ and $(x_\lambda,p_\lambda)$ converges almost everywhere to the monopoly posted price $v_m=v(a_m)$ with cutoff $a_m$ (so $\mu_\lambda\to R_*$). As $\lambda\to\infty$,
+\[
+ b_\lambda\to1,\qquad
+ x_\lambda(q)\to1\quad\text{for every }q<1,\qquad
+ \int_0^1x_\lambda(q)\,dq\to1,\qquad
+ \sup_{q\in[0,1]}p_\lambda(q)\to0.
+\]
+\end{corollary}
+\begin{proof}
+The endpoint limits of $\mathcal T$ in Lemma~\ref{A:lem:scalar} give $b_\lambda\to a_m$ as $\lambda\downarrow0$ and $b_\lambda\to1$ as $\lambda\to\infty$. As $b\downarrow a_m$, continuity of $H$ at $a_m$ yields
+\[
+ \frac{J(b)}{h(b)-c}
+ =\frac{\int_{(a_m,b]}H(t)\dd h(t)}{\int_{(a_m,b]}\dd h(t)}
+ \longrightarrow H(a_m)=\frac1{v_m},
+\]
+so $P_\lambda^{\mathrm A}\to v_m$, while $x_\lambda(q)=p_\lambda(q)=0$ eventually for every fixed $q>a_m$; bounded convergence gives $\mu_\lambda\to R_*$. As $\lambda\to\infty$, \eqref{A:eq:Joverh} gives $s_\lambda=h_\lambda/J_\lambda\to0$, uniformly bounding $p_\lambda(q)\le s_\lambda$, while $J_\lambda\to\infty$ gives $x_\lambda(q)\to1$ for each $q<1$ and $\int_0^1 x_\lambda(q)\,dq\to1$ by dominated convergence.
+\end{proof}
+
+As $\lambda\downarrow0$, lottery screening collapses to the monopoly posted price $v_m$ (selecting the largest trade probability $a_m$ if multiple prices tie for $R_*$). As $\lambda\to\infty$, rather than withdrawing from the market, an infinitely variance-averse seller serves every positive-valuation type with probability approaching one at uniformly vanishing fees (so $u_\lambda(q)\to v(q)$ and $\mu_\lambda\to0$), though convergence of $x_\lambda$ is pointwise rather than uniform because $(b_\lambda,1]$ remains excluded at every finite $\lambda$.
+
+
+\subsection{Illustration: Uniform Valuation Distribution}
+\label{sec:modelA-uniform}
+
+We conclude our analysis of Model~A by instantiating the closed-form solution for $v\sim U[0,1]$ and comparing it quantitatively against the optimal posted-price mechanism (which, as Theorem~\ref{thm:modelB_pp_optimality} will show, is also globally optimal under Model~B).
+
+\begin{figure}[ht]
+\centering
+\definecolor{modelAblue}{HTML}{0072B2}
+\definecolor{modelBlight}{HTML}{E69F00}
+\begin{tikzpicture}
+\begin{axis}[
+    title={Comparison of Allocation Rules ($\lambda=2$)},
+    title style={font=\small},
+    xlabel={Buyer valuation $v$},
+    ylabel={Allocation probability $x(v)$},
+    label style={font=\small},
+    tick label style={font=\footnotesize},
+    xmin=0, xmax=1,
+    ymin=-0.04, ymax=1.12,
+    axis lines=left,
+    legend style={at={(0.97,0.08)}, anchor=south east, draw=none, fill=none, font=\footnotesize, cells={anchor=west}},
+    xtick={0, 0.266, 0.322, 0.5, 1},
+    xticklabels={\strut $0$, \strut $v_2$, \strut $P^*$, \strut $v_m$, \strut $1$},
+    ytick={0, 0.5, 1},
+    yticklabels={$0$, $0.5$, $1$},
+    height=7.5cm,
+    width=12cm,
+    clip=false,
+]
+
+\draw[dashed, gray!70] (axis cs:0.266,0) -- (axis cs:0.266,1.05);
+\draw[dashed, gray!70] (axis cs:0.5,0) -- (axis cs:0.5,1.05);
+
+\addplot[color=modelAblue, solid, line width=1.75pt, domain=0:0.266, samples=2] {0};
+\addlegendentry{Model A optimum}
+
+\addplot[color=modelAblue, solid, line width=1.75pt, domain=0.266:0.5, samples=200, forget plot]
+{(x^(-3) - (0.266)^(-3))/((0.5)^(-3) - (0.266)^(-3))};
+
+\addplot[color=modelAblue, solid, line width=1.75pt, domain=0.5:1, samples=2, forget plot] {1};
+
+\addplot[color=modelBlight, densely dashed, line width=1.5pt] coordinates {(0,0) (0.322,0) (0.322,1) (1,1)};
+\addlegendentry{Posted price $P^*$ (Model B)}
+
+\fill[modelAblue] (axis cs:0.266,0) circle (2.1pt);
+\fill[modelAblue] (axis cs:0.5,1) circle (2.1pt);
+
+\end{axis}
+\end{tikzpicture}
+\caption{Optimal allocation probability $x(v)$ as a function of buyer valuation $v\sim U[0,1]$ at risk weight $\lambda=2$ (Example~\ref{ex:uniform}). Under Model~A (blue solid), the optimum screens continuously via $x_\lambda(v)=(v_2^{-3}-v^{-3})/(v_2^{-3}-v_m^{-3})$ between the exclusion cutoff $v_2\approx 0.2660$ (root of $8v_2^3+12v_2^2-1=0$) and the monopoly reserve $v_m=0.5$. Under Model~B (orange dashed), the global optimum posts a single price $P^*\approx 0.3223$ maximizing $P(1-P)-2P^3(1-P)$.}
+\label{fig:allocation-rules-refined}
+\end{figure}
+
+\begin{example}[Uniform Distribution]
+\label{ex:uniform}
+For $v\sim U[0,1]$, inverse demand is $v(q)=1-q$ with $v'(q)=-1$, monopoly cutoff $a_m=1/2$ ($v_m=1/2$), and $\kappa(q)=q-1$, so risk regularity holds globally ($1+\kappa'(q)=2>0$). Writing $v_2:=v_2(\lambda)$, Corollary~\ref{cor:closed_form} gives the screening payment on $v\in[v_2,1/2]$:
+\[
+p_\lambda(v) = s_\lambda\left(1-\frac{v_2^2}{v^2}\right).
+\]
+Integrating $x_\lambda'(v)=p_\lambda'(v)/v = 2s_\lambda v_2^2 v^{-4}$ from $x_\lambda(v_2)=0$ and imposing $x_\lambda(1/2)=1$ yields $x_\lambda(v)=(v_2^{-3}-v^{-3})/(v_2^{-3}-8)$ on $[v_2,1/2]$ and links $s_\lambda$ to $v_2$:
+\[
+s_\lambda = \frac{3 v_2}{2(1 - 8v_2^3)}.
+\]
+Buyers with $v\in[1/2,1]$ pay $P_\lambda^{\mathrm A}=p_\lambda(1/2)=s_\lambda(1-4v_2^2)<1/2$, giving expected revenue
+\[
+\mu(v_2) = \tfrac{1}{2} P_\lambda^{\mathrm A} + \int_{v_2}^{1/2} p_\lambda(v)\,dv = s_\lambda\bigl(\tfrac{1}{2} - 2v_2^2\bigr) + s_\lambda\bigl(\tfrac{1}{2} + 2v_2^2 - 2v_2\bigr) = s_\lambda(1-2v_2).
+\]
+Mean consistency $\mu(v_2)=s_\lambda-1/(2\lambda)$ simplifies to $s_\lambda=1/(4\lambda v_2)$; equating the two expressions for $s_\lambda$ pins down $v_2\in(0,1/2)$ as the unique root of the cubic
+\[
+8v_2^3 + 6\lambda v_2^2 - 1 = 0.
+\]
+
+At $\lambda=2$, solving $8v_2^3+12v_2^2-1=0$ gives $v_2=\cos(40^\circ)-\tfrac{1}{2}\approx 0.2660$, $s_\lambda=1/(8v_2)\approx 0.4698$, $\mu_\lambda\approx 0.2198$, and $\Phi_{\mathrm A}^*\approx 0.1764$. By contrast, a posted price $P\in[0,1]$ under Model~B achieves $P(1-P)-\lambda P^3(1-P)$, maximized at $\lambda=2$ by $P^*\approx 0.3223$ with $\Phi_{\mathrm B}^*:=V_{\mathrm B}(\lambda)\approx 0.1730$ (Figure~\ref{fig:allocation-rules-refined}). Neither allocation dominates pointwise---Model~A extends lottery access down to $v_2<P^*$, whereas Model~B grants certain service across $[P^*,1/2)$---and while the two mechanisms differ sharply in structure, the payoff gain from unconditional payments in this benchmark is modest ($\Phi_{\mathrm A}^*-\Phi_{\mathrm B}^*\approx 0.0034$, or $1.9\%$ of $\Phi_{\mathrm A}^*$). More generally, posted prices secure at least $3/16$ of the Model~A optimum for every distribution and risk weight (Proposition~\ref{prop:pp_guarantee}, Appendix~\ref{app:pp_guarantee}); the sharp constant remains an interesting open question.
+\end{example}
+
+Table~\ref{tab:uniform_revenue_risk} decomposes the Model~A and Model~B optima across $\lambda\in\{0.5,2,10\}$. Within each model, raising $\lambda$ lowers both mean revenue $\mu$ and variance $D$ (Proposition~\ref{prop:common_risk_statics}). Across models at a fixed $\lambda$, Model~A always achieves a strictly higher objective (Proposition~\ref{prop:strict_transfer_value}), yet neither moment is ranked uniformly after re-optimization: Model~A yields slightly lower mean revenue at $\lambda=0.5$ and slightly higher variance at $\lambda=10$.
+
+\begin{table}[htbp]
+\centering
+\caption{Optimized expected revenue, revenue variance, and mean--variance payoff under $v\sim U[0,1]$ across risk weights $\lambda\in\{0.5,2,10\}$. Model~A values evaluate Example~\ref{ex:uniform} at the unique root $v_2\in(0,0.5)$ of $8v_2^3+6\lambda v_2^2-1=0$; Model~B values post the optimal price $P^*\in(0,0.5)$ solving $1-2P-\lambda P^2(3-4P)=0$, with $\mu=P^*(1-P^*)$ and $D=(P^*)^3(1-P^*)$.}
+\label{tab:uniform_revenue_risk}
+\small
+\begin{tabular}{@{}clrrr@{}}
+\toprule
+Risk weight & Transfer & Mean revenue & Revenue variance & Objective \\
+$\lambda$ & model & $\mu$ & $D$ & $\mu-\lambda D$ \\
+\midrule
+0.5 & A & 0.246017 & 0.045377 & 0.223328 \\
+0.5 & B & 0.246398 & 0.047699 & 0.222548 \\
+2 & A & 0.219846 & 0.021706 & 0.176434 \\
+2 & B & 0.218420 & 0.022688 & 0.173044 \\
+10 & A & 0.145295 & 0.004064 & 0.104650 \\
+10 & B & 0.140305 & 0.003998 & 0.100328 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Finally, the uniform benchmark makes both finite-$\lambda$ and large-$\lambda$ comparative statics completely explicit. Implicitly differentiating the cubic for $v_2(\lambda)$ and the first-order condition $1-2P^*-\lambda(P^*)^2(3-4P^*)=0$ gives, for every $\lambda>0$ (where $v_2,P^*\in(0,0.5)$),
+\[
+ \frac{\mathrm{d}v_2}{\mathrm{d}\lambda}=-\frac{v_2}{4v_2+2\lambda}<0,\qquad
+ \frac{\mathrm{d}P^*}{\mathrm{d}\lambda}=-\frac{(P^*)^2(3-4P^*)}{2+6\lambda P^*(1-2P^*)}<0,
+\]
+quantifying how Model~A expands lottery access below a fixed $v_m=0.5$ whereas Model~B lowers its posted price to expand certain service. As $\lambda\to\infty$ (writing $f\sim g$ when $f/g\to 1$), balancing $6\lambda v_2^2\sim 1$ in $8v_2^3+6\lambda v_2^2-1=0$ yields
+\[
+ v_2(\lambda)\sim \frac{1}{\sqrt{6\lambda}},\qquad
+ s_\lambda=\frac{1}{4\lambda v_2(\lambda)}\sim \sqrt{\frac{3}{8\lambda}},\qquad
+ P^*(\lambda)\sim \frac{1}{\sqrt{3\lambda}},
+\]
+so both exclusion cutoffs and payment scales vanish at rate $\lambda^{-1/2}$ as trade approaches full coverage.
+
+\section{Model B: Screening and Posted Pricing}
+\label{sec:modelB-results}
+
+We now turn to allocation-contingent payments (Model~B), where the buyer pays $r(q)=p(q)/x(q)$ upon receiving the item and nothing otherwise. From \eqref{eq:modelB_obj}, the seller maximizes
+\[
+\Phi_{\mathrm B}(x)=\mu-\lambda D(x)=\mu+\lambda\mu^2-\lambda S(x),
+\qquad
+S(x)=\int_0^1\frac{p(q)^2}{x(q)}\,dq=\int_0^1 x(q)r(q)^2\,dq,
+\]
+over $(x,p)\in\K$ (with $p(q)^2/x(q)=0$ when $x(q)=p(q)=0$), where $D(x):=S(x)-\mu^2$ is realized-revenue variance and $V_{\mathrm B}(\lambda):=\max_{(x,p)\in\K}\Phi_{\mathrm B}(x)$. Because $S(x)$ incorporates binary lottery risk within each type, $\Phi_{\mathrm B}$ is no longer concave on $\K$ (Appendix~\ref{app:model_b_diagnostic}).
+
+Section~\ref{sec:modelB-reduction} establishes ex post participation (Corollary~\ref{cor:modelB_expostIR}), reduces global optimization to a one-dimensional family of concave auxiliary problems (Theorem~\ref{B:thm:reduction}), and characterizes the three-region structure of every optimum (Theorem~\ref{B:thm:structure}). Section~\ref{sec:optimality-pp-regular} proves that a single posted price is globally optimal under Myerson regularity (Theorem~\ref{thm:modelB_pp_optimality}). Section~\ref{sec:modelB-beyond-regularity} identifies concavity of $R(q)$ below the monopoly reserve as the exact necessary and sufficient condition for posted pricing across all $\lambda>0$ (Theorem~\ref{prop:tail_frontier}) and illustrates strict lottery gains when it fails. Section~\ref{sec:modelB-statics} establishes comparative statics and small- and large-risk limits.
+
+
+\subsection{Exact Scalar Reduction and Optimal Structure}
+\label{sec:modelB-reduction}
+
+Before solving the seller's optimization problem, we record a general participation property of Model~B that follows directly from Remark~\ref{rem:revelation_principle} and holds without any distributional assumption: with deterministic conditional prices, interim IR guarantees ex post IR.
+
+\begin{corollary}[Participation in Model B]
+\label{cor:modelB_expostIR}
+In Model~B with deterministic conditional prices, interim IR and ex post IR coincide for every feasible mechanism. More generally, if nonnegative transfers conditional on allocation may be randomized, every IC and interim-IR mechanism with finite second moment is weakly improved in $\Phi_{\mathrm B}$ by an IC and ex post-IR deterministic-price mechanism with the same $(x,p)$, for every smooth distribution and every $\lambda\ge0$.
+\end{corollary}
+\begin{proof}
+Where $x(q)>0$, interim IR is $x(q)(v(q)-r(q))\ge0$, i.e., $r(q)\le v(q)$, while unallocated realizations pay zero and yield zero realized utility. Replacing any random conditional payment upon allocation by its conditional mean $r(q)=p(q)/x(q)$ preserves $(x,p)$, IC, and interim IR, satisfies ex post IR, and weakly lowers $\mathbb{E}[T^2]$ by Jensen's inequality without changing $\mu$.
+\end{proof}
+
+To overcome the non-concavity of $\Phi_{\mathrm B}$ on $\K$, for each trial payment benchmark $s>0$ we introduce the auxiliary problem
+\begin{equation}\label{B:eq:inner}
+ W(s):=\max_{(x,p)\in\K}\{2s\mu-S(x)\}.
+\end{equation}
+Because $\K$ is convex and the perspective $p^2/x=x(p/x)^2$ is jointly convex in $(x,p)$ on the feasible cone (including $(0,0)$), the objective in \eqref{B:eq:inner} is concave in $(x,p)$. Writing $U_s(z):=2sz-z^2$ for the auxiliary payoff of a conditional price $z$, the inner objective equals $\int_0^1 x(q)U_s(r(q))\,dq$.
+
+\begin{theorem}[Scalar reduction]\label{B:thm:reduction}
+Under the distributional assumptions of Section~\ref{sec:model}, let $\K$ be the set of feasible schedules, $W(s)=\max_{(x,p)\in\K}(2s\mu-S)$, and $R_*=\max_{q\in[0,1]}qv(q)$. For every $\lambda>0$, set $c_\lambda:=1/(2\lambda)$. Then
+\begin{equation}\label{B:eq:outer}
+ V_{\mathrm B}(\lambda)=\lambda\max_{s\in[c_\lambda,c_\lambda+R_*]}
+       \bigl\{W(s)-(s-c_\lambda)^2\bigr\}.
+\end{equation}
+For each $s>0$, the auxiliary problem \eqref{B:eq:inner} admits a unique canonical optimizer; its expected revenue $\mu_s$ is continuous and nondecreasing in $s$, with $W'(s)=2\mu_s$. A mechanism globally maximizes $\Phi_{\mathrm B}$ on $\K$ if and only if it solves \eqref{B:eq:inner} at a global maximizer $s$ of \eqref{B:eq:outer}, and every such maximizer satisfies the necessary mean-consistency condition
+\begin{equation}\label{B:eq:fixedpoint}
+ s=\mu_s+c_\lambda.
+\end{equation}
+\end{theorem}
+
+The proof (Appendix~\ref{app:model_b_proofs}) rests on the exact algebraic identity
+\begin{equation}\label{B:eq:square}
+ \Phi_{\mathrm B}(x)-\lambda\bigl\{2s\mu-S(x)-(s-c_\lambda)^2\bigr\}
+ =\lambda(s-c_\lambda-\mu)^2,
+\end{equation}
+whose right-hand side is nonnegative and vanishes precisely when $s=\mu+c_\lambda$. Holding the trial benchmark $s$ fixed turns the mechanism design problem into the concave trade-off $2s\mu-S(x)$, where higher $s$ rewards expected revenue more heavily ($\mu_s$ nondecreasing). Because $W(s)-(s-c_\lambda)^2$ is a difference of convex functions, however, the first-order condition \eqref{B:eq:fixedpoint} is necessary rather than sufficient, so the outer scalar search over $s\in[c_\lambda,c_\lambda+R_*]$ must compare global values. (Across true optima, $s_\lambda=\mu_\lambda+1/(2\lambda)$ strictly decreases in $\lambda$ by Proposition~\ref{prop:common_risk_statics}.)
+
+Exploiting uniqueness and concavity of the inner problem $W(s)$ yields a sharp structural characterization for arbitrary smooth distributions.
+
+\begin{theorem}[Structure of the optimum]\label{B:thm:structure}
+Under the assumptions of Theorem~\ref{B:thm:reduction}, let $R(q)=qv(q)$, $a_m=\max\arg\max R$, and $v_m=v(a_m)$. For every $s>0$, the unique optimizer of $W(s)=\max_{(x,p)\in\K}(2s\mu-S)$, represented by the cutoff probability measure $\nu$ in \eqref{eq:cutoff_representation}, has quantile boundaries
+\[
+ a_m<a_s\le b_s<1
+\]
+such that $x=1$ on $(0,a_s)$, $0<x<1$ on $(a_s,b_s)$ when $a_s<b_s$, and $x=0$ on $(b_s,1)$. Moreover, $x$ is continuous and locally Lipschitz on $(0,b_s)$, so an allocation jump can occur only at the exclusion boundary $b_s$.
+
+The conditional price $r(q)=p(q)/x(q)$ satisfies $0<r(q)\le s$ on $\{x>0\}$, and the constant full-allocation price $P_s$ on $(0,a_s)$ satisfies $P_s\le v(a_s)<v_m$, $P_s<s$, and
+\begin{equation}\label{B:eq:fullboundary}
+ 2(s-P_s)R'(a_s)+P_s^2=0.
+\end{equation}
+Every cutoff $t\in\operatorname{supp}\nu$ satisfies the right-record property
+\begin{equation}\label{B:eq:rightrecord}
+ R(t)>R(z)\qquad\text{for all }z>t.
+\end{equation}
+In particular, an optimal mechanism either posts a single price ($a_s=b_s$) or offers a continuum of distinct allocation probabilities ($a_s<b_s$); no finite menu with two or more distinct positive allocation probabilities chosen on sets of positive measure is ever optimal. Every global Model~B optimum for $\lambda>0$ inherits these properties at $s=s_\lambda:=\mu+1/(2\lambda)$, with quantile cutoffs $a_\lambda:=a_{s_\lambda}$, $b_\lambda:=b_{s_\lambda}$ and valuation thresholds $v_1(\lambda):=v(a_\lambda)<v_m$ (full allocation for $v>v_1(\lambda)$) and $v_2(\lambda):=v(b_\lambda)\in(0,v_1(\lambda)]$ (exclusion for $v<v_2(\lambda)$).
+\end{theorem}
+
+Economically, $v_1(\lambda)<v_m$ means that every risk-averse Model~B seller grants certain service to a strictly broader segment of buyers than the risk-neutral monopoly: boundary condition \eqref{B:eq:fullboundary} forces $R'(a_\lambda)<0$, pushing full allocation onto the downward-sloping portion of the revenue curve at a discounted full-service price $P_{s_\lambda}<v_m$. When $v_1(\lambda)=v_2(\lambda)$ ($a_\lambda=b_\lambda$), the mechanism reduces to a single posted price $P^*=v_1(\lambda)<v_m$. When $v_2(\lambda)<v_1(\lambda)$, intermediate buyers screen continuously across a continuum of lotteries (possibly with flat pools) and may face a discontinuous allocation cliff only at $v_2(\lambda)$, while \eqref{B:eq:rightrecord} rules out any cutoff dominated in posted-price revenue by a larger sale probability. The proof is in Appendix~\ref{app:model_b_proofs}; Appendix~\ref{app:computation_model_b} develops an exact convex dual, second-order cone programming (SOCP) certificates, and global approximation bounds, and Appendix~\ref{app:model_b_diagnostic} derives diagnostic smooth-arc conditions.
+
+
+\subsection{Global Optimality of Posted Pricing under Regularity}
+\label{sec:optimality-pp-regular}
+
+In sharp contrast to Model~A---where posted pricing is suboptimal for every distribution and every $\lambda>0$---classic Myerson regularity (concavity of $R(q)=qv(q)$ on $[0,1]$, Definition~\ref{def:regularity}) makes a single discounted posted price globally optimal in Model~B.
+
+\begin{theorem}[Optimality of posted pricing under regular distributions]
+\label{thm:modelB_pp_optimality}
+For any distribution satisfying Section~\ref{sec:model} with concave revenue curve $R(q)=qv(q)$ (Myerson regularity) and any $\lambda\ge0$, the Model~B objective $\Phi_{\mathrm B}$ is maximized over $\K$ by a posted-price mechanism. Equivalently, the mechanism-design problem reduces to the scalar cutoff problem
+\[
+\max_{A\in[0,1]}G_\lambda(A),
+\qquad
+G_\lambda(A):=R(A)+\lambda R(A)^2-\lambda\frac{R(A)^2}{A}
+\quad(G_\lambda(0):=0),
+\]
+where $G_\lambda$ is continuous on $[0,1]$ (since $R(A)^2/A=Av(A)^2\to0$ as $A\downarrow0$) and $A\in(0,1]$ posts price $v(A)$ selling to $q\le A$ ($A=0$ denotes no trade).
+\end{theorem}
+
+Under regular demand, optimal risk management leaves the contract form unchanged: a posted price eliminates conditional price dispersion given a sale, leaving only binary sale-versus-no-sale risk, which the seller tempers by lowering the posted price below $v_m$ (Corollary~\ref{cor:B_posted_statics}). The proof combines two elementary bounds: a distribution-free Cauchy--Schwarz lower bound on $S(x)$ and a regularity-based upper bound on expected revenue at fixed trade probability $A$.
+
+\begin{lemma}[Cauchy--Schwarz lower bound on the second moment]
+\label{lem:cs_general}
+For any $(x,p)\in\K$ with trade probability $A=\int_0^1 x(q)\,dq$, mean revenue $\mu=\int_0^1 p(q)\,dq$, and second moment $S=\int_0^1 p(q)^2/x(q)\,dq$, we have $S\ge \mu^2/A$ when $A>0$ (and $\mu=S=0$ when $A=0$). For $A>0$, equality holds if and only if the conditional price $r(q)=p(q)/x(q)$ is constant a.e.\ on $\{x>0\}$.
+\end{lemma}
+\begin{proof}
+If $A=0$, feasibility forces $p=0$ a.e.\ and $\mu=S=0$. For $A>0$, since $0\le p\le Vx$, both $\sqrt{x}$ and $p/\sqrt{x}$ (set to $0$ where $x=0$) lie in $L^2([0,1])$, and Cauchy--Schwarz gives
+\begin{equation}\label{eq:CS_bound}
+\mu^2
+=\left(\int_0^1\sqrt{x(q)}\,\frac{p(q)}{\sqrt{x(q)}}\,dq\right)^2
+\le \left(\int_0^1x(q)\,dq\right)
+\left(\int_0^1\frac{p(q)^2}{x(q)}\,dq\right)=AS,
+\end{equation}
+with equality if and only if $p/\sqrt{x}=k\sqrt{x}$ a.e.\ for some constant $k$, i.e., $r(q)=p(q)/x(q)$ is constant a.e.\ on $\{x>0\}$.
+\end{proof}
+
+Lemma~\ref{lem:cs_general} shows that at any fixed $(A,\mu)$ with $A>0$, conditional price dispersion strictly inflates variance above the floor $D\ge \mu^2(1/A-1)$, and raising $A$ at fixed $\mu$ lowers that floor. Myerson regularity ensures that a single posted price can achieve the same $\mu$ at a weakly larger trade probability.
+
+\begin{lemma}[Bounding mean revenue at fixed trade probability under regularity]
+\label{lem:mu_bound_regular}
+Under the primitives of Section~\ref{sec:model} and Myerson regularity ($\psi=R'$ nonincreasing), fix $A\in[0,1]$. Among all measurable allocations $x:[0,1]\to[0,1]$ with $\int_0^1 x(q)\,dq=A$, virtual surplus $\int_0^1 x(q)\psi(q)\,dq$ is maximized by $x_A(q):=\mathbf{1}\{q\le A\}$. Consequently, any $(x,p)\in\K$ with trade probability $A$ satisfies
+\[
+\mu=\int_0^1 x(q)\psi(q)\,dq \le \int_0^A \psi(q)\,dq = R(A)=A v(A),
+\]
+attained by posting price $P=v(A)$.
+\end{lemma}
+\begin{proof}
+For $A\in(0,1)$, $\int_0^1(x_A-x)\,dq=0$ and nonincreasing $\psi$ give
+\[
+\int_0^1\bigl(x_A(q)-x(q)\bigr)\psi(q)\,dq
+=\int_0^1\bigl(x_A(q)-x(q)\bigr)\bigl(\psi(q)-\psi(A)\bigr)\,dq\ge0,
+\]
+since both factors share the same sign on $(0,A)$ and on $(A,1)$. The cases $A\in\{0,1\}$ are immediate.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:modelB_pp_optimality}]
+Fix $(x,p)\in\K$ with $A=\int_0^1x(q)\,dq$, $\mu=\int_0^1p(q)\,dq$, and $S=\int_0^1\frac{p(q)^2}{x(q)}\,dq$. If $\mu=0$, then $p=0$ a.e.\ and no trade ($A=0$) achieves the same objective. Otherwise $\mu>0$ and $A>0$, and Lemma~\ref{lem:cs_general} yields
+\begin{equation}\label{eq:obj_bound}
+\Phi_{\mathrm B}(x)
+\le \mu-\lambda\mu^2\left(\frac1A-1\right)
+=:\mathcal B_\lambda(A,\mu),
+\end{equation}
+which is nondecreasing in $A$ for fixed $\mu$ and $\lambda\ge0$. Since $R(A)\ge\mu>0=R(1)$ by Lemma~\ref{lem:mu_bound_regular}, continuity of $R$ yields $A'\in[A,1)$ with $R(A')=\mu$. Posting price $v(A')$ sells with probability $A'\ge A$ at a constant conditional price, attaining the Cauchy--Schwarz bound:
+\[
+\Phi_{\mathrm B}(x)
+\le \mathcal B_\lambda(A,\mu)
+\le \mathcal B_\lambda(A',\mu)
+=G_\lambda(A').
+\]
+Finally, continuity of $G_\lambda$ on $[0,1]$ ensures existence of an optimal cutoff.
+\end{proof}
+
+
+\subsection{Beyond Myerson Regularity: Exact Boundary and Lottery Screening}
+\label{sec:modelB-beyond-regularity}
+
+Global Myerson regularity is sufficient but not necessary for posted pricing to prevail across all risk weights: because risk aversion expands trade toward lower-value buyers ($q>a_m$), only concavity of the revenue curve on the post-monopoly tail $[a_m,1]$ matters. Let $\widehat R$ denote the least concave majorant of $R$ on $[0,1]$ (the lowest concave function on $[0,1]$ lying pointwise above $R$).
+
+\begin{theorem}[Exact distributional boundary]\label{prop:tail_frontier}
+Under the distributional assumptions in Section~\ref{sec:model}, let $R(q)=qv(q)$, $a_m=\max\arg\max R$, and let $\widehat R$ be the least concave majorant of $R$ on $[0,1]$. In Model~B over $\K$, the following are equivalent:
+\begin{enumerate}
+\item For every $\lambda>0$, some posted-price mechanism is globally optimal for Model~B.
+\item $R$ is concave on $[a_m,1]$.
+\item $R$ agrees with its least concave majorant $\widehat R$ on $[a_m,1]$.
+\end{enumerate}
+If these equivalent conditions fail, a nonempty open interval of risk weights $\lambda>0$ admits a strict improvement over every posted price by a lottery mechanism.
+\end{theorem}
+
+Irregularities among high-value buyers ($q<a_m$) never overturn posted pricing as long as the post-monopoly tail $[a_m,1]$ is concave---and the same mean-preserving contraction argument extends posted-price optimality under tail concavity to any seller maximizing nondecreasing concave expected utility right-continuous at zero (Proposition~\ref{prop:modelB_EU}, Appendix~\ref{app:model_b_proofs}). Conversely, Theorem~\ref{prop:tail_frontier} characterizes optimality \emph{across all} $\lambda>0$: when tail concavity fails, posted pricing fails on an open interval of risk weights, though it can still remain optimal at other individual values of $\lambda$.
+
+\begin{proof}
+\textit{Sufficiency and equivalence of 2 and 3.} If $R$ is concave on $[a_m,1]$, extending $R|_{[a_m,1]}$ to $[0,a_m]$ by the constant $R_*$ yields a concave majorant of $R$, so $\widehat R=R$ on $[a_m,1]$; the converse is immediate. For any $(x,p)\in\K$ with $A=\int_0^1 x(q)\,dq$ and $\mu>0$, Jensen's inequality in \eqref{eq:cutoff_representation} gives $\mu\le\widehat R(A)$ and $\mu\le R_*$. Tail agreement $\widehat R=R$ on $[a_m,1]$ and $R(1)=0<\mu$ then yield $A'\ge\max\{A,a_m\}\ge A$ with $R(A')=\mu$. By Lemma~\ref{lem:cs_general}, $S\ge\mu^2/A\ge\mu^2/A'$, which the posted price $v(A')$ attains with mean $\mu$. The case $\mu=0$ is immediate.
+
+\textit{A tie between distinct best posted prices forces a lottery gain.}
+Consider two cutoffs $q_1<q_2$ with prices $P_i=v(q_i)$ and means $R_i=q_iP_i$ ($P_1>P_2$). If both achieve the same positive objective $G_\lambda(q_1)=G_\lambda(q_2)>0$, then $R_1>R_2$ (otherwise $q_2$ has weakly higher mean and a strictly smaller variance-to-mean ratio $(1-q_2)P_2<(1-q_1)P_1$, contradicting equality). Mixing their schedules with weights $t\in(0,1)$ and $1-t$ (charging conditional means) produces allocation $x_t$ satisfying
+\begin{align}\label{B:eq:tieimprove}
+ \Phi_{\mathrm B}(x_t)
+ &=tG_\lambda(q_1)+(1-t)G_\lambda(q_2)
+ +\lambda t(1-t)\bigl\{q_1(P_1-P_2)^2-(R_1-R_2)^2\bigr\},
+\end{align}
+where $0<R_1-R_2=q_1(P_1-P_2)-(q_2-q_1)P_2<q_1(P_1-P_2)$ makes the bracket strictly positive. Hence no two distinct posted prices can tie as global Model~B optimizers for $\lambda>0$.
+
+\textit{Necessity.} Suppose posted pricing is globally optimal for every $\lambda>0$. Since sufficiently small positive prices yield positive payoff, the unique optimal posted cutoff $q_\lambda\in(0,1)$ is well defined and varies continuously with $\lambda>0$. As $\lambda\downarrow0$, every limit point maximizes $R$, and optimality against cutoff $a_m$ gives $q_\lambda(1-q_\lambda)v(q_\lambda)^2\le a_m(1-a_m)v(a_m)^2$; among maximizers of $R$, variance $R_*v(q)-R_*^2$ is uniquely minimized at $a_m$, so $q_\lambda\to a_m$. As $\lambda\to\infty$, posting $P=K/\lambda$ ($K>0$) gives $\liminf_{\lambda\to\infty}\lambda G_\lambda(q_\lambda)\ge K$, so $\lambda G_\lambda(q_\lambda)\to\infty$; yet any $q\le 1-\delta$ satisfies $G_\lambda(q)\le q/(4\lambda(1-q))\le(1-\delta)/(4\lambda\delta)$ by completing the square, forcing $q_\lambda\to1$. By continuity, $\{q_\lambda:\lambda>0\}$ covers $(a_m,1)$.
+
+Fix any $b\in(a_m,1)$, choose $\lambda>0$ with $b=q_\lambda$, and set $P=v(b)$ and $s=bP+1/(2\lambda)$. Auxiliary optimality in Theorem~\ref{B:thm:reduction} gives $s>P$, $2(s-P)R'(b)+P^2=0$, and nonpositive directional derivative toward any cutoff $t<b$:
+\begin{equation}\label{B:eq:lefttangent}
+ 2(s-P)\bigl\{R(t)-R(b)-R'(b)(t-b)\bigr\}\le0.
+\end{equation}
+Letting $t\uparrow b$ yields $R''(b)\le0$ for all $b\in(a_m,1)$, proving concavity on $[a_m,1]$. Finally, if statement~2 fails, statement~1 fails at some $\lambda_0>0$; because maxima are attained in both $\K$ and the posted-price class and both value functions are continuous in $\lambda$, the strict payoff gap persists on an open neighborhood of $\lambda_0$.
+\end{proof}
+
+We illustrate how non-concavity in the post-monopoly tail triggers optimal lottery screening---first analytically for a risk-regular power distribution, and then via an explicit two-option menu that beats every posted price.
+
+\begin{corollary}[Analytic failure of posted pricing]\label{B:cor:power}
+For $F(v)=\sqrt v$ on $[0,1]$, posted pricing is strictly suboptimal in Model~B whenever $\lambda>9$, and every optimum in that range offers a continuum of lotteries.
+\end{corollary}
+\begin{proof}
+Here $f(v)=1/(2\sqrt v)$ is smooth and positive on $(0,1)$ (unbounded endpoint density is permitted by Section~\ref{sec:model}), with $v(q)=(1-q)^2$, $R(q)=q(1-q)^2$, $a_m=1/3$, and $R''(q)=6q-4$. Any cutoff $q<1/3$ with positive payoff is dominated by $a_m=1/3$ (higher mean and lower variance-to-mean ratio $(1-q)v(q)$). On $(1/3,1)$, the unique best posted cutoff $b$ solves
+\[
+ \lambda=\frac{3b-1}{(1-b)^3(6b-1)},
+\]
+whose right-hand side has derivative $6(9b^2-5b+1)/[(1-b)^4(6b-1)^2]>0$, mapping $(1/3,1)$ onto $(0,\infty)$ and taking value $9$ at $b=2/3$. Thus $\lambda>9$ implies $b>2/3$ and $R''(b)>0$, violating \eqref{B:eq:lefttangent}: for small $\varepsilon>0$ and $t=b-\varepsilon$, $R(t)-R(b)-R'(b)(t-b)=\varepsilon^2(3b-2-\varepsilon)>0$, so mixing slightly toward cutoff $t$ strictly improves $\Phi_{\mathrm B}$ over the best posted price. Theorem~\ref{B:thm:structure} then requires a continuum of lotteries.
+\end{proof}
+
+Note that $F(v)=\sqrt{v}$ is risk-neutral regular up to $a_m=1/3$ (and globally risk regular in Model~A; Appendix~\ref{app:regularity}), so the risk-neutral monopolist simply posts $v_m=4/9$ and ignores the convex tail $q>2/3$; once $\lambda>9$ pushes the best posted price into that convex tail, lottery screening strictly dominates (with $\lambda>9$ providing a clean sufficient threshold rather than an exact transition point).
+
+\begin{example}[Explicit lottery menu beating every posted price]
+\label{ex:irregular_modelB}
+Consider first a two-point warm-up with valuations $1/2$ (probability $0.9$) and $10$ (probability $0.1$) at $\lambda=0.1$. Posting $P\in[0,1/2]$ sells for sure and yields $P\le 1/2$, while $P\in(1/2,10]$ yields $0.1P-0.009P^2\le 5/18<1/2$, so the best posted-price payoff is $1/2$. Offering instead a lottery $(x_L,r_L)=(3/4,1/2)$ alongside certain service $(x_H,r_H)=(1,23/8)$ (and no trade) is IC and ex post IR---the low type gets $0$, the high type gets $57/8$ from either option---with $\mu=5/8$, $S=637/640$, and $\Phi_{\mathrm B}=3613/6400\approx 0.5645>1/2$.
+
+Smoothing this construction yields an explicit counterexample satisfying Section~\ref{sec:model}'s continuous-density assumptions. Take smooth densities $g_L,g_H$ supported in $(0.499,0.501)$ and $(9.999,10)$, and set on $[0,10]$
+\[
+f(v)=0.999\bigl(0.9g_L(v)+0.1g_H(v)\bigr)+0.0001.
+\]
+At $\lambda=0.1$, offer no trade, lottery $(3/4,0.498)$, and certain allocation $(1,2.873)$. Buyers choose the lottery above $v=0.498$ and switch to certain allocation above $(2.873-0.75\times 0.498)/0.25=9.998$, implementing an IC, ex post-IR mechanism under which all $g_L$-types pick the lottery and all $g_H$-types pick certain service. The two bumps alone generate mean revenue $m_0=0.999(0.9\times 0.75\times 0.498+0.1\times 2.873)=0.62282655$, while the uniform background of mass $0.001$ pays at most $2.873$, giving
+\[
+S\le 0.999\bigl(0.9\times 0.75\times 0.498^2+0.1\times 2.873^2\bigr)+0.001\times 2.873^2=1.0000769134
+\]
+and $\Phi_{\mathrm B}\ge m_0-0.1S>0.5228$. Conversely, any posted price $P\le 0.501$ yields at most $P\le 0.501$, while any $P>0.501$ sells with probability $\alpha\le 0.999(0.1)+0.001=0.1009$ and, by completing the square, achieves at most $\alpha/[0.4(1-\alpha)]<0.281$. By Theorem~\ref{B:thm:structure}, this two-option menu serves as a strict-improvement witness, while the exact global optimum offers a continuum of lotteries.
+\end{example}
+
+
+\subsection{Comparative Statics and Limiting Mechanisms}
+\label{sec:modelB-statics}
+
+We conclude Section~\ref{sec:modelB-results} by characterizing how optimal Model~B mechanisms respond as the risk weight $\lambda$ varies. For arbitrary smooth distributions, expected revenue and variance fall monotonically with $\lambda$, and optimal mechanisms converge to the monopoly posted price as $\lambda\downarrow0$ and to universal trade at vanishing conditional prices as $\lambda\to\infty$; under tail concavity, we obtain in addition global uniqueness and strict finite-$\lambda$ monotonicity of the optimal posted price.
+
+\begin{corollary}[General comparative statics and limits in Model B]\label{B:cor:limits}
+Fix a distribution satisfying Section~\ref{sec:model}. Across globally optimal Model~B mechanisms (with mean $\mu_\lambda$, realized revenue $T_\lambda$, and conditional price $r_\lambda=p_\lambda/x_\lambda$ on $\{x_\lambda>0\}$), increasing $\lambda$ weakly reduces both $\mu_\lambda$ and $\Var[T_\lambda]$. As $\lambda\downarrow0$, optimal mechanisms $(x_\lambda,p_\lambda)$ converge in $L^1([0,1])$ to the monopoly posted price $v_m=v(a_m)$ at cutoff $a_m$. As $\lambda\to\infty$,
+\[
+ \mu_\lambda\to0,\quad\Var[T_\lambda]\to0,\quad
+ \int_0^1x_\lambda(q)\,dq\to1,\quad
+ x_\lambda(q)\to1\quad(q<1),\quad
+ \sup_{x_\lambda(q)>0}r_\lambda(q)\to0.
+\]
+\end{corollary}
+\begin{proof}
+Monotonicity of $\mu_\lambda$ and $D_\lambda:=\Var[T_\lambda]$ holds by Proposition~\ref{prop:common_risk_statics}. As $\lambda\downarrow0$, $\mu_\lambda\to R_*$ and $D_\lambda\le a_m(1-a_m)v_m^2$. Any subsequential limit cutoff measure $\nu$ in \eqref{eq:cutoff_representation} is supported on $\arg\max R$, so $A\le a_m$; Lemma~\ref{lem:cs_general} gives $S\ge R_*^2/A\ge R_*^2/a_m$, attained uniquely by a unit atom at $a_m$, identifying the $L^1$ limit.
+
+As $\lambda\to\infty$, $0\le V_{\mathrm B}(\lambda)\le\mu_\lambda\le R_*$ implies $D_\lambda\le\mu_\lambda/\lambda\to0$. Any subsequential limit has zero variance, hence deterministic realized revenue; since $0\le T\le v(q)$ and $v(1)=0$, that constant must be zero, forcing $\mu_\lambda\to0$. Writing $A_\lambda=\int_0^1 x_\lambda(q)\,dq$, \eqref{eq:obj_bound} gives $V_{\mathrm B}(\lambda)\le A_\lambda/[4\lambda(1-A_\lambda)]$, whereas posting $P=K/\lambda$ ($K>0$) yields $\liminf_{\lambda\to\infty}\lambda V_{\mathrm B}(\lambda)\ge K$, forcing $A_\lambda\to1$ and (by monotonicity of $x_\lambda$) $x_\lambda(q)\to1$ for every $q<1$. Finally, Theorem~\ref{B:thm:structure} bounds $r_\lambda\le\mu_\lambda+1/(2\lambda)\to0$.
+\end{proof}
+
+Corollary~\ref{B:cor:limits} applies across arbitrary smooth distributions (even if multiple global optimizers exist at some $\lambda$), showing that extreme variance aversion drives conditional prices to zero and trade probability to one (giving each buyer $q<1$ limiting surplus $v(q)$), while Theorem~\ref{B:thm:structure} ensures that every finite $\lambda>0$ still retains positive revenue and a nonempty excluded tail $(b_\lambda,1]$. Establishing finite-$\lambda$ pointwise allocation monotonicity for irregular distributions outside the posted-price regime remains an open problem; when tail concavity holds, however, finite-$\lambda$ comparative statics are completely sharp.
+
+\begin{corollary}[Strict price monotonicity under tail concavity]\label{cor:B_posted_statics}
+Fix a distribution satisfying Section~\ref{sec:model} and suppose $R$ is concave on $[a_m,1]$. For every $\lambda>0$, the Model~B optimum is unique up to null sets and posts a single price $P^*(\lambda)=v(q_\lambda)$ with $a_m<q_\lambda<1$. As $\lambda$ increases, $q_\lambda$ strictly increases and $P^*(\lambda)$ strictly decreases, weakly increasing every buyer type's allocation probability and interim utility $[v-P^*(\lambda)]_+$, with
+\[
+ q_\lambda\to a_m,\quad P^*(\lambda)\to v_m\quad(\lambda\downarrow0),
+ \qquad q_\lambda\to1,\quad P^*(\lambda)\to0\quad(\lambda\to\infty).
+\]
+\end{corollary}
+\begin{proof}
+Theorem~\ref{prop:tail_frontier} supplies an optimal posted price, and \eqref{B:eq:tieimprove} ensures its cutoff $q_\lambda$ is unique. Any global optimizer is weakly dominated at the same mean $\mu$ by a posted price, which must therefore equal $P^*(\lambda)$ and share mean $\mu_\lambda$; both mechanisms then solve the same inner problem $W(s_\lambda)$ at $s_\lambda=\mu_\lambda+1/(2\lambda)$, whose uniqueness in Theorem~\ref{B:thm:reduction} yields global uniqueness. Theorem~\ref{B:thm:structure} gives $q_\lambda\in(a_m,1)$, where concavity and $a_m=\max\arg\max R$ imply $R'(q)<0$. Proposition~\ref{prop:common_risk_statics} weakly decreases $\mu_\lambda=R(q_\lambda)$, so $q_\lambda$ is nondecreasing; since $R'(q)-\lambda D_{\mathrm{pp}}'(q)=0$ (with $D_{\mathrm{pp}}(q):=q(1-q)v(q)^2$) and $R'(q)<0$, no $q\in(a_m,1)$ can be optimal at two distinct risk weights, making $q_\lambda$ strictly increasing and $P^*(\lambda)=v(q_\lambda)$ strictly decreasing. The endpoint limits follow from the proof of Theorem~\ref{prop:tail_frontier}.
+\end{proof}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+Incorporating revenue variance into optimal mechanism design reveals that how a seller should manage risk hinges on whether transfers can be collected from unallocated buyers. When nonrefundable upfront fees are feasible (Model~A), shifting lottery risk onto a risk-neutral buyer strictly improves the seller's mean--variance payoff: the unique optimal mechanism---obtained for any smooth distribution by convexifying reciprocal valuation $1/v(q)$ and solving a single scalar equation---keeps full allocation pinned at the monopoly reserve $v_m$, screens intermediate buyers continuously through lotteries, and lowers top-buyer fees while expanding lottery access as risk aversion rises. When buyers pay only upon receiving the item (Model~B), interim and ex post participation coincide and binary within-type risk makes the global objective non-concave, yet an exact scalar reduction decomposes the problem into concave subproblems. Every Model~B optimum expands certain allocation below $v_m$, and a single posted price is globally optimal for every $\lambda>0$---and for every nondecreasing concave utility that is right-continuous at zero---if and only if the revenue curve is concave below $v_m$; only when this tail-concavity condition fails can continuum lottery screening outperform posted pricing.
+
+Several open questions and extensions remain. Within Model~B for irregular distributions, it remains open whether the scalar reduction admits a closed-form envelope counterpart to Model~A, and whether global uniqueness and finite-$\lambda$ pointwise allocation monotonicity extend outside the posted-price regime. A second direction concerns approximation guarantees: a posted price secures at least $3/16$ of the Model~A optimum, and hence of the Model~B optimum (Proposition~\ref{prop:pp_guarantee}); determining the sharp constant for either benchmark is an interesting open question. Finally, extending joint allocation-and-payment design under mean--variance preferences to multiple buyers and multi-item environments is a natural avenue for future work.
+
+\section*{Disclosure of Language Model Assistance}
+
+The authors used large language models to assist with copy-editing, technical ideation, mathematical checking, and numerical verification. The authors are responsible for the final verification of all claims and proofs and for the paper's accuracy.
+
+\bibliographystyle{apalike}
+\bibliography{references}
+
+\appendix
+
+\section{Proof of the General Model A Characterization}
+\label{app:general_model_a_proof}
+
+This appendix proves Theorem~\ref{A:thm:main} from Section~\ref{sec:modelA-general}. Section~\ref{app:modelA-envelope-geom} establishes the convexity, differentiability, and boundary behavior of the reciprocal-value envelope $C=\operatorname{gcm}H$ together with the monotonicity of the scalar map $\mathcal{T}$ in \eqref{A:eq:root}; Section~\ref{app:modelA-global-opt} verifies feasibility, global optimality over $\K$, and uniqueness; Section~\ref{app:pp_guarantee} derives a distribution-free posted-price guarantee from the theorem.
+
+\subsection{Envelope Geometry and Scalar Root Characterization}
+\label{app:modelA-envelope-geom}
+
+\begin{lemma}[Geometry and regularity of the reciprocal-value envelope]\label{A:lem:geometry}
+Under the assumptions of Theorem~\ref{A:thm:main}, let $H(0)=0$, $H(q)=1/v(q)$ for $0<q<1$, $C=\operatorname{gcm}H$, $a_m=\max\arg\max qv(q)$, and $c=1/\max qv(q)$. The function $C$ is finite and convex on $[0,1)$, $C(0)=0$, and
+\[
+ cq\le C(q)\le H(q),\qquad C(q)=cq\quad(0\le q\le a_m).
+\]
+It is affine on each component of $\{q\in(0,1):C(q)<H(q)\}$. Its derivative $h$ is continuous and locally Lipschitz on $(0,1)$, with $h=c$ on $[0,a_m]$ and $h>c$ on $(a_m,1)$. The measure $\mathrm{d}h$ is supported on the contact set $K=\{q\in(0,1):C(q)=H(q)\}$, and $h(q)=H'(q)$ at every contact point. Finally,
+\[
+ C(q)\longrightarrow\infty,\qquad h(q)\longrightarrow\infty
+ \qquad(q\uparrow1).
+\]
+\end{lemma}
+
+\begin{proof}
+Because $R(q)=qv(q)$ is continuous, positive in the interior, and zero at both endpoints, $R_*>0$ and $a_m\in(0,1)$. The affine function $cq$ lies below $H$, with $H(a_m)=ca_m$. The pointwise supremum of convex minorants of $H$ is convex, finite at each $q<1$, and itself a minorant, defining $C$. Since $C(a_m)=ca_m$ and $C(0)=0$, convexity forces $C(q)=cq$ throughout $[0,a_m]$.
+
+At any point of strict separation $C(q)<H(q)$ from the continuous obstacle, a sufficiently short chord of $C$ remains below $H$; replacing $C$ by this chord preserves convexity, so maximality of $C$ forces equality with the chord. Hence $C$ is affine on each connected component of the open noncontact set.
+
+At a contact point $q\in K$, comparison with the differentiable obstacle gives
+\[
+ C'_-(q)\ge H'(q)\ge C'_+(q),
+\]
+while convexity supplies the reverse ordering of the one-sided derivatives, so all three coincide. Away from $K$, $C$ is locally affine. Thus $C$ is differentiable everywhere in $(0,1)$, its nondecreasing derivative $h$ is continuous, and $\mathrm{d}h$ assigns zero mass to the noncontact set.
+
+To establish local Lipschitz regularity, take $r<s$ in a compact subinterval of $(0,1)$ with $h(r)<h(s)$. Moving $r$ rightward to the right endpoint of its affine component (if any) and $s$ leftward to the left endpoint of its affine component (if any) yields contact points $r',s'$ with $r\le r'\le s'\le s$ and unchanged slopes. Consequently,
+\[
+ 0\le h(s)-h(r)=H'(s')-H'(r')
+ \le \sup_{t\in[r,s]}|H''(t)|\,(s-r),
+\]
+establishing local Lipschitz continuity (and hence absolute continuity on compact intervals).
+
+For any $B>0$, choose $d<1$ with $H(d)\ge B$. Since $H$ is increasing, the convex hinge $B(q-d)_+/(1-d)$ lies below $H$ on $[0,1)$, and hence below $C$. Letting $q\uparrow1$ and then $B\uparrow\infty$ proves $C(q)\to\infty$, which in turn forces $h(q)\to\infty$ as $q\uparrow1$.
+
+Finally, $h\ge c$. If $h=c$ at some $q>a_m$, then $C(t)=ct$ on $[0,q]$. Because every contact point in $[0,q]$ maximizes $R$, no contact can occur on $(a_m,q]$; the affine noncontact component starting at $a_m$ would then have slope $c$, which can neither terminate at a contact point beyond $a_m$ (by definition of $a_m$) nor extend to $1$ (since $C(q)\to\infty$). Thus $h>c$ on $(a_m,1)$.
+\end{proof}
+
+\begin{lemma}[The scalar equation]\label{A:lem:scalar}
+Under the assumptions and notation of Lemma~\ref{A:lem:geometry}, let $h=C'$, $J(q)=\int_{(0,q]}C(t)\dd h(t)$, and fix $\lambda>0$. The function $J$ is zero on $[0,a_m]$, strictly positive on $(a_m,1)$, nondecreasing, and locally absolutely continuous. For $q<1$,
+\begin{equation}\label{A:eq:Jcontact}
+ J(q)=\int_{(0,q]}H(t)\dd h(t),\qquad J'(q)=C(q)h'(q)
+ \quad\text{a.e.}
+\end{equation}
+The function $\mathcal T$ in \eqref{A:eq:root} is continuous and nonincreasing on $(a_m,1)$, with limits $\mathcal T(a_m+)=\infty$ and $\mathcal T(1-)=0$, and is constant on an interval if and only if $h$ is constant there. Thus the root set in \eqref{A:eq:root} is a nonempty compact interval (possibly a singleton); its left endpoint $b_\lambda$ is a contact point, and $h(q)<h(b_\lambda)$ for every $q<b_\lambda$.
+\end{lemma}
+
+\begin{proof}
+The support property of $\mathrm{d}h$ gives \eqref{A:eq:Jcontact}, and integration by parts gives the second expression for $J$ in \eqref{A:eq:definitions}. Because $\mathrm{d}h$ vanishes on $[0,a_m]$ and assigns positive mass to $(a_m,q]$ for every $q>a_m$ where $C>0$, the stated properties of $J$ follow, and $J$ is constant on a subinterval of $(a_m,1)$ precisely when $h$ is constant there.
+
+For $a_m<d<b<1$, we have $J(b)\ge C(d)\bigl(h(b)-h(d)\bigr)$. Dividing by $h(b)$, letting $b\uparrow1$, and then letting $d\uparrow1$ yields
+\begin{equation}\label{A:eq:Joverh}
+ \frac{J(b)}{h(b)}\longrightarrow\infty.
+\end{equation}
+Setting $I(b)=\int_0^b h(t)^2\,dt$ and $N(b)=(1-b)h(b)+C(b)$, local absolute continuity and $J=Ch-I$ give
+\begin{equation}\label{A:eq:Tderivative}
+ \mathcal T'(b)=-\frac{h'(b)\{C(b)^2+(1-b)I(b)\}}{J(b)^2}\le0
+ \quad\text{a.e.}
+\end{equation}
+Because $C(b)^2+(1-b)I(b)>0$ on $(a_m,1)$, $\mathcal T$ is nonincreasing and is constant on an interval if and only if $h$ is constant there. As $b\downarrow a_m$, $N(b)\to c$ and $J(b)\to0$, so $\mathcal T(b)\to\infty$; as $b\uparrow1$, $C(b)=\int_0^b h(t)\,dt\le bh(b)$ gives $0<\mathcal T(b)\le h(b)/J(b)\to0$ by \eqref{A:eq:Joverh}.
+
+Continuity, monotonicity, and these endpoint limits imply that the root set is a nonempty compact interval across which $h$ and $J$ are constant. Its left endpoint $b_\lambda$ cannot lie in an open noncontact interval (where $h$ and $\mathcal T$ would be locally constant), nor can $h(q)=h(b_\lambda)$ hold for any $q<b_\lambda$ (since $h(b_\lambda)>c$ rules out $q\le a_m$, and equality on $(a_m,b_\lambda)$ would yield a smaller root).
+\end{proof}
+
+
+\subsection{Feasibility, Global Optimality, and Uniqueness}
+\label{app:modelA-global-opt}
+
+\begin{proof}[Proof of Theorem~\ref{A:thm:main}]
+Fix a root $b$ of \eqref{A:eq:root}, and abbreviate $J_b=J(b)$ and $h_b=h(b)$. By Lemma~\ref{A:lem:scalar}, all roots yield the same positive-part schedules in \eqref{A:eq:solution}.
+
+\textit{Feasibility.} Using the cutoff representation \eqref{eq:cutoff_representation}, define the candidate cutoff measure
+\begin{equation}\label{A:eq:candidate_measure}
+ \nu_b(dt)=\frac{H(t)}{J_b}\ind\{0<t<b\}\dd h(t).
+\end{equation}
+By \eqref{A:eq:Jcontact} and continuity of $h$, $\nu_b$ is an atomless probability measure. For $q<b$, the induced schedules are
+\[
+ x(q)=\frac{\int_{(q,b]}H(t)\dd h(t)}{J_b}
+     =1-\frac{J(q)}{J_b},\qquad
+ p(q)=\frac{h_b-h(q)}{J_b},
+\]
+and both vanish for $q\ge b$, establishing feasibility in $\K$ and \eqref{A:eq:solution}. Setting $b=b_\lambda$ gives the strict three-region partition from Lemma~\ref{A:lem:scalar}. Because $x$ and $p$ vary only on the compact interval $[a_m,b]$ where $h$ and $J$ are Lipschitz and paste continuously at the boundaries, both schedules are globally Lipschitz on $[0,1]$.
+
+\textit{Mean consistency.} Since $C(0)=0$ and $C'=h$,
+\[
+ \mu=\int_0^b\frac{h_b-h(q)}{J_b}\,dq
+     =\frac{bh_b-C(b)}{J_b}.
+\]
+Hence $s=h_b/J_b$ satisfies $s-\mu=\mathcal T(b)=1/(2\lambda)$, and $p(q)\le(h_b-c)/J_b<s$ everywhere.
+
+\textit{Global verification.} The first-variation weight at the candidate schedule $p$ is
+\[
+ g(q)=1+2\lambda\mu-2\lambda p(q)
+     =\frac{2\lambda}{J_b}
+       \begin{cases}h(q),&q\le b,\\h_b,&q>b.\end{cases}
+\]
+Define the cutoff score $M(t)=v(t)\int_0^t g(q)\,dq$, so shifting infinitesimal cutoff mass from $\nu_b$ toward $t$ has directional derivative $M(t)-\int_{[0,1]} M(z)\,\nu_b(dz)$. Putting $\eta=2\lambda/J_b$, for $0<t\le b$ we have
+\[
+ M(t)=\eta v(t)C(t)\le\eta,
+\]
+while for $b<t<1$ the supporting-line inequality for convex $C$ gives
+\[
+ M(t)=\eta v(t)\{C(b)+h_b(t-b)\}
+      \le\eta v(t)C(t)\le\eta,
+\]
+with $M(0)=M(1)=0$. Because $\mathrm{d}h$ is supported on contact points below $b$, $M(t)=\eta$ holds $\nu_b$-almost everywhere. For any feasible schedule $\widetilde p$ represented by $\widetilde\nu$, Fubini's theorem yields
+\[
+ \int_0^1g(q)(\widetilde p(q)-p(q))\,dq
+   =\int_{[0,1]}M(t)(\widetilde\nu-\nu_b)(dt)\le0.
+\]
+Combining this inequality with the exact quadratic identity
+\begin{equation}\label{A:eq:global}
+ \Phi_{\mathrm A}(\widetilde p)-\Phi_{\mathrm A}(p)
+ =\int_0^1g(q)(\widetilde p(q)-p(q))\,dq
+  -\lambda\Var_q[\widetilde p-p]\le0
+\end{equation}
+proves global optimality over $\K$. Moreover, $\int_0^1 g(q)p(q)\,dq=\int_{[0,1]} M(t)\,\nu_b(dt)=\eta$ and $\int_0^1 g(q)p(q)\,dq=\mu-2\lambda\Var_q[p]$, which rearranges to \eqref{A:eq:value}.
+
+\textit{Uniqueness.} If $p_1,p_2$ were two optimal payment schedules, their feasible midpoint would achieve the average objective plus $\lambda\Var_q[p_1-p_2]/4$, forcing $p_1-p_2$ to be constant almost everywhere. Since $0\le p_i(q)\le v(q)$ and $v(q)\to0$ as $q\uparrow1$, that constant is zero. Differentiating the envelope identity for equal payments in the sense of measures on $(0,1)$ gives $v\dd(x_1-x_2)=0$; because $v>0$ on $(0,1)$, $x_1-x_2$ is constant almost everywhere, and $x_\lambda=1$ on $(0,a_m)$ together with $x_\lambda=0$ on $(b_\lambda,1)$ forces that constant to vanish.
+\end{proof}
+
+
+\subsection{A Distribution-Free Posted-Price Guarantee}
+\label{app:pp_guarantee}
+
+Theorem~\ref{A:thm:main} also bounds the loss from posting a single price. A posted price $v(A)$ sells with probability $A$ and involves no lottery, so its payoff $G_\lambda(A)=R(A)\{1-\lambda(1-A)v(A)\}$ (the function in Theorem~\ref{thm:modelB_pp_optimality}) is the same under both payment rules. Let $V_{\mathrm{pp}}(\lambda):=\max_{A\in[0,1]}G_\lambda(A)$.
+
+\begin{proposition}[Posted-price guarantee]\label{prop:pp_guarantee}
+Under the distributional assumptions of Section~\ref{sec:model}, for every $\lambda>0$,
+\[
+ V_{\mathrm{pp}}(\lambda)\ge\tfrac{3}{16}\,V_{\mathrm A}(\lambda)\ge\tfrac{3}{16}\,V_{\mathrm B}(\lambda).
+\]
+Thus a posted price secures at least $3/16$ of the optimum under either payment rule.
+\end{proposition}
+\begin{proof}
+The second inequality holds because $\Phi_{\mathrm A}\ge\Phi_{\mathrm B}$ on $\K$. For the first, let $\nu$ be the cutoff measure in \eqref{eq:cutoff_representation} of the Model~A optimum $(x_\lambda,p_\lambda)$, put $K:=s_\lambda/3$ and $d:=\min\{q\in[0,1]:v(q)\le K\}$ (so $v(d)=K$ whenever $d>0$), and let $M:=\max_{t\in[d,1]}R(t)$.
+
+Fix $t\in[d,1]$. Types $q\ge t$ pay $p_\lambda(q)\le v(q)\le v(t)$ by IR, and $p_\lambda<s_\lambda$ everywhere by Theorem~\ref{A:thm:main}, so
+\[
+ \frac1{2\lambda}=s_\lambda-\mu_\lambda=\int_0^1\bigl(s_\lambda-p_\lambda(q)\bigr)\,dq\ge(1-t)\bigl(s_\lambda-v(t)\bigr).
+\]
+Since $v(t)\le s_\lambda/3$, it follows that $\lambda(1-t)v(t)\le v(t)/\{2(s_\lambda-v(t))\}\le1/4$, hence $G_\lambda(t)\ge\tfrac34R(t)$ and $V_{\mathrm{pp}}(\lambda)\ge\tfrac34M$.
+
+Because $x_\lambda=1$ on $(0,a_m)$, $\nu$ has no mass at the null cutoff, so $\mu_\lambda=\int_{[0,1]}R(t)\,\nu(dt)$ and $P_\lambda^{\mathrm A}=\int_{[0,1]}v(t)\,\nu(dt)<s_\lambda$. Bounding $R(t)\le M$ for $t\ge d$ and $R(t)=tv(t)\le d\,v(t)$ for $t<d$ gives
+\[
+ \mu_\lambda\le M+d\,P_\lambda^{\mathrm A}\le M+3dK\le4M,
+\]
+because $dK=R(d)\le M$ when $d>0$. Therefore $V_{\mathrm{pp}}(\lambda)\ge\tfrac34M\ge\tfrac3{16}\mu_\lambda\ge\tfrac3{16}V_{\mathrm A}(\lambda)$.
+\end{proof}
+
+For expected-utility sellers, \citet[Proposition~26]{Siedner20} shows that the best posted price secures at least the fraction $1-F(v_m)$ of the optimal expected utility, a guarantee that depends on the distribution.
+
+
+\section{Computation of Optimal Model A Mechanisms}
+\label{app:computation_model_a}
+
+Theorem~\ref{A:thm:main} yields both a direct continuous numerical procedure and an exact linear-time algorithm over finite cutoff grids.
+
+\subsection{Continuous Construction}
+Compute $C=\operatorname{gcm}H$ on $[0,1)$ with $H(0)=0$ and $H(q)=1/v(q)$ for $0<q<1$ (anchoring $H(0)=0$, rather than $1/V$, is essential). This preprocessing depends only on $F$. From $h=C'$, evaluate $J(q)=\int_{(0,q]}C(t)\dd h(t)$; integrating $C\dd h$ directly avoids catastrophic cancellation in $Ch-\int h^2$ near $a_m$.
+
+For any $\lambda>0$, solve $\mathcal T(b)=1/(2\lambda)$ via monotone bracketing on $(a_m,1)$---guaranteed by Lemma~\ref{A:lem:scalar}---taking the left endpoint of any flat root interval as $b_\lambda$, and evaluate \eqref{A:eq:solution}. Under tail risk regularity (Corollary~\ref{thm:optimal_mechanism_model_a}), $C=1/v$ on $[a_m,1)$, so $J(b)=\int_{a_m}^b h'(q)/v(q)\,dq$, recovering the closed-form formulas of Corollary~\ref{cor:closed_form}.
+
+\subsection{Exact Finite-Grid Algorithm}
+Choose $0=q_0<q_1<\cdots<q_N<1$, put $v_j=v(q_j)$, and restrict cutoff measures to these $N$ positive cutoffs together with the null cutoff $0$. Set
+\[
+ H_0=0,\quad H_j=1/v_j,\quad
+ d_j=q_j-q_{j-1},\quad \Delta H_j=H_j-H_{j-1}.
+\]
+Let $h_j$ be the slope on $(q_{j-1},q_j)$ of the lower convex hull of $(q_j,H_j)_{j=0}^N$. These nondecreasing slopes are computed in $O(N)$ operations via Graham's monotone-chain stack algorithm (inserting points sequentially and popping the penultimate vertex whenever successive slopes fail to increase). For a trial terminal slope $\theta$, define
+\[
+ A(\theta)=\sum_{j=1}^N d_j\pos{\theta-h_j},\qquad
+ B(\theta)=\sum_{j=1}^N\Delta H_j\pos{\theta-h_j},\qquad
+ \lambda_{\mathrm{grid}}=\frac1{2(1-q_N)v_N}.
+\]
+When $\lambda<\lambda_{\mathrm{grid}}$, solve the single scalar equation
+\begin{equation}\label{A:eq:gridroot}
+ 2\lambda\{\theta-A(\theta)\}-B(\theta)=0,
+ \qquad \theta>h_1.
+\end{equation}
+Because the residual is continuous, piecewise linear, concave, strictly positive at $h_1$, and diverges to $-\infty$ as $\theta\to\infty$, \eqref{A:eq:gridroot} has a unique root. Setting
+\begin{equation}\label{A:eq:gridmechanism}
+ p_j=\frac{\pos{\theta-h_j}}{B(\theta)},\qquad
+ p_{N+1}=0,\qquad
+ w_j=\frac{p_j-p_{j+1}}{v_j},\qquad
+ x_j=\sum_{k=j}^Nw_k
+\end{equation}
+defines the cutoff weights $w_j\ge0$ at $q_j$ and cell schedules $(x_j,p_j)$ on $(q_{j-1},q_j)$ (with $x=p=0$ on $(q_N,1)$). Summing by parts gives $\sum_{j=1}^N w_j=\sum_{j=1}^N H_j(p_j-p_{j+1})=\sum_{j=1}^N\Delta H_j p_j=1$, mean revenue $\mu=A(\theta)/B(\theta)$, and $\theta/B(\theta)=\mu+1/(2\lambda)$ by \eqref{A:eq:gridroot}.
+
+Exact grid optimality follows from the discrete counterpart of \eqref{A:eq:global}. On cell $j$, $g_j=2\lambda\min(h_j,\theta)/B(\theta)$, whose normalized cumulative integral lies below the lower hull and hence below $H_j$ at every grid cutoff, attaining equality where $w_j>0$ (a hull vertex or $q_N$, with all preceding slopes strictly below $\theta$). Thus every active cutoff achieves maximal score $2\lambda/B(\theta)$.
+
+When $\lambda\ge\lambda_{\mathrm{grid}}$ (which arises only because the finite grid truncates quantiles above $q_N$, whereas the continuous optimum always retains full allocation on $[0,a_m]$), set
+\[
+ P=\frac1{2\lambda(1-q_N)},\qquad
+ w_N=P/v_N\le1,\qquad w_j=0\ (j<N),
+\]
+placing the remaining mass $1-w_N$ at cutoff $0$. Then $p=P$ on $(0,q_N)$ and $0$ on $(q_N,1)$, making $g=0$ on $(0,q_N)$ and every grid cutoff score zero, which again certifies grid optimality via \eqref{A:eq:global}. Because every finite-grid schedule lies in $\K$, its objective value provides a certified lower bound on $V_{\mathrm A}(\lambda)$. This bound converges to $V_{\mathrm A}(\lambda)$ under two conditions on the grids: they become fine ($\max_j d_j\to0$), and they cover the screening region ($q_N\ge b_\lambda$, which holds eventually for every $\lambda$ when $q_N\uparrow1$). Rounding the cutoffs of the continuous optimum, which lie in $[a_m,b_\lambda]$, up to the grid then gives schedules that converge in $L^1$, and $L^1$ convergence of bounded schedules implies convergence of the first two moments.
+
+
+\section{Myerson Regularity and Risk Regularity}
+\label{app:regularity}
+
+This appendix compares risk regularity ($1+\kappa'(q)\ge 0$, Definition~\ref{def:risk-regularity}) with classic Myerson regularity ($\psi'(q)\le 0$, Definition~\ref{def:regularity}) \citep{Myerson81}, referenced in Section~\ref{sec:modelA-regularity}. Holding globally on $(0,1)$ suffices for no ironing in Model~A and posted-price optimality in Model~B, whereas on the post-monopoly tail $(a_m,1)$ risk regularity and revenue-curve concavity provide the respective exact necessary and sufficient conditions across all $\lambda>0$ (Corollary~\ref{thm:optimal_mechanism_model_a} and Theorem~\ref{prop:tail_frontier}). Below we reformulate both conditions as curvature bounds in quantile space and density-decay bounds in value space, show that concave inverse demand implies both, construct simple distributions separating the two global conditions, and show that the two tail conditions are nested.
+
+\subsection{Curvature Bounds in Quantile Space}
+
+Myerson regularity requires marginal revenue $\psi(q)=R'(q)=v(q)+qv'(q)$ to be nonincreasing on $(0,1)$, i.e., $\psi'(q)=2v'(q)+qv''(q)\le 0$. Dividing by $v'(q)<0$ yields $2+q\,v''(q)/v'(q)\ge 0$. For risk regularity, differentiating $\kappa(q)=v(q)/v'(q)$ gives
+\[
+\kappa'(q)=1-\frac{v(q)v''(q)}{(v'(q))^2}, \qquad q \in (0,1),
+\]
+so $1+\kappa'(q)\ge 0$ is equivalent to $2-v(q)v''(q)/(v'(q))^2\ge 0$. Juxtaposing the two conditions on $(0,1)$ gives
+\begin{align}
+    &\text{Myerson regularity:}  &&2+q\frac{v''(q)}{v'(q)}\ge 0,\label{eq:myerson-curvature}\\
+    &\text{Risk regularity:} &&2-\frac{v(q)}{v'(q)}\frac{v''(q)}{v'(q)}\ge 0,\label{eq:risk-curvature}
+\end{align}
+or equivalently, isolating $v''(q)$ using $v'(q)<0$,
+\begin{align}
+    &\text{Myerson regularity:} \quad && v''(q) \le -\frac{2v'(q)}{q}, \label{eq:myerson-convexity}\\
+    &\text{Risk regularity:} \quad && v''(q) \le -\frac{2v'(q)}{-\kappa(q)}. \label{eq:risk-convexity}
+\end{align}
+Both conditions cap the upward convexity of inverse demand $v(q)$ using the same positive numerator $-2v'(q)>0$, differing only in the denominator scale: the quantile $q$ versus $-\kappa(q)=-v(q)/v'(q)$ (the reciprocal of the absolute log-slope $-\mathrm{d}\log v(q)/\mathrm{d}q$). Geometrically, they govern the concavity of $qv(q)$ and the convexity of $1/v(q)$, respectively, so neither implies the other in general.
+
+\subsection{Density-Decay Bounds in Value Space}
+
+Under $q(v) = 1 - F(v)$, the inverse function theorem and chain rule give
+\[
+q'(v) = -f(v), \qquad v'(q) = -\frac{1}{f(v)}, \qquad v''(q) = \frac{\mathrm{d}}{\mathrm{d}v}\left(-\frac{1}{f(v)}\right)v'(q) = -\frac{f'(v)}{f(v)^3}.
+\]
+Substituting these identities into \eqref{eq:myerson-curvature} recovers nondecreasing virtual valuations $\phi(v) = v - (1-F(v))/f(v)$:
+\[
+\phi'(v) = 2 + \bigl(1-F(v)\bigr)\frac{f'(v)}{f(v)^2} \ge 0.
+\]
+The analogous substitution into \eqref{eq:risk-curvature} yields $2 + vf'(v)/f(v) \ge 0$. Isolating $f'(v)$ on $(0,v_{\max})$ highlights the exact value-space parallel:
+\begin{align*}
+    &\text{Myerson regularity:} \quad && f'(v) \ge -\frac{2f(v)}{(1-F(v))/f(v)},\\
+    &\text{Risk regularity:} \quad && f'(v) \ge -\frac{2f(v)}{v}.
+\end{align*}
+Both conditions prevent the density $f(v)$ from decaying too rapidly, scaling the allowable decay rate against the inverse hazard rate $(1-F(v))/f(v)$ under Myerson regularity and against the valuation level $v$ under risk regularity.
+
+\subsection{Sufficient Condition: Concave Inverse Demand}
+
+Whenever inverse demand $v(q)$ is globally concave on $(0,1)$ ($v''(q)\le 0$), both \eqref{eq:myerson-convexity} and \eqref{eq:risk-convexity} hold strictly because $-2v'(q)>0$, $q>0$, and $-\kappa(q)>0$ on $(0,1)$:
+\[
+v''(q) \le 0 < -\frac{2v'(q)}{q} \qquad \text{and} \qquad v''(q) \le 0 < -\frac{2v'(q)}{-\kappa(q)}.
+\]
+Since $v''(q) = -f'(v)/f(v)^3$, quantile-space concavity is equivalent in value space to a nondecreasing density ($f'(v) \ge 0$). Standard families such as the uniform distribution ($f'(v) = 0$) and power distributions $F(v)=v^\alpha$ on $[0,1]$ with $\alpha\ge1$ ($f'(v)=\alpha(\alpha-1)v^{\alpha-2}\ge0$) therefore satisfy both regularities simultaneously.
+
+\subsection{Separating Examples}
+
+Two elementary distributions show that neither regularity implies the other.
+
+\paragraph{Myerson Regular, but Not Risk Regular.}
+Let $F(v) = 1 - (1-v)^2$ on $[0,1]$, so $v(q) = 1 - \sqrt{q}$, $v'(q) = -\frac{1}{2\sqrt{q}}$, and $v''(q) = \frac{1}{4q^{3/2}}$. Myerson regularity holds globally:
+\[
+2 + q\frac{v''(q)}{v'(q)} = 2 - \frac{1}{2} = \frac{3}{2} \ge 0 \qquad \forall q\in(0,1).
+\]
+By contrast, the risk-regularity expression is
+\[
+2 - \frac{v(q)v''(q)}{(v'(q))^2} = 2 - \frac{1-\sqrt{q}}{\sqrt{q}} = 3 - \frac{1}{\sqrt{q}},
+\]
+which is strictly negative for $q<1/9$, so global risk regularity fails. Note that here $\psi(q)=1-\frac{3}{2}\sqrt{q}$ puts the monopoly quantile at $a_m=4/9$: because risk regularity fails only inside $[0,a_m]$ and holds throughout $(a_m,1)$, the envelope satisfies $C(q)=cq$ on $[0,a_m]$ and $C(q)=1/v(q)$ on $[a_m,1)$, illustrating Corollary~\ref{thm:optimal_mechanism_model_a}'s distinction between global and post-monopoly risk regularity.
+
+\paragraph{Risk Regular, but Not Myerson Regular.}
+Let $F(v) = \sqrt{v}$ on $[0,1]$, so $v(q) = (1-q)^2$, $v'(q) = -2(1-q)$, and $v''(q) = 2$. Risk regularity holds globally:
+\[
+2 - \frac{v(q)v''(q)}{(v'(q))^2} = 2 - \frac{1}{2} = \frac{3}{2} \ge 0 \qquad \forall q\in(0,1),
+\]
+so Model~A requires no ironing for any $\lambda>0$. However,
+\[
+2 + q\frac{v''(q)}{v'(q)} = 2 - \frac{q}{1-q} < 0 \qquad \forall q\in(2/3,1),
+\]
+so Myerson regularity fails on $(2/3,1)\subset(a_m,1)$ (where $a_m=1/3$ since $\psi(q)=(1-q)(1-3q)$). Although this post-monopoly convexity of $R(q)=q(1-q)^2$ is excluded at $\lambda=0$ by the monopoly price $v_m=4/9$, in Model~B it causes posted pricing to fail for every $\lambda>9$ (Corollary~\ref{B:cor:power}).
+
+
+\paragraph{Nested Tail Conditions.}
+The two examples separate the \emph{global} conditions. On the post-monopoly tail, which is all that matters in either model, the conditions are ordered. With $H=1/v$ and $R=qv$, direct differentiation gives
+\[
+ q\,v(q)^3H''(q)=2v'(q)R'(q)-v(q)R''(q)\qquad(0<q<1).
+\]
+The second term on the right is nonnegative wherever $R$ is concave, whereas the first has the sign of $-R'$. If $R$ is concave on $[a_m,1]$, then $R'<0$ on $(a_m,1)$ because $a_m$ is the rightmost maximizer, so the right-hand side is strictly positive and $1/v$ is strictly convex there. Hence tail concavity of $R$ implies tail risk regularity: whenever posted pricing is optimal in Model~B for every $\lambda>0$ (Theorem~\ref{prop:tail_frontier}), Model~A requires no ironing (Corollary~\ref{thm:optimal_mechanism_model_a}). The implication does not extend to $q<a_m$, where a concave $R$ is nondecreasing and the first term can outweigh the second; this is where the Myerson-regular example above violates risk regularity. The converse fails even on the tail, as $F(v)=\sqrt v$ shows.
+
+
+\section{Proofs and Expected-Utility Extension for Model B}
+\label{app:model_b_proofs}
+
+This appendix proves the global Model~B reduction and structural theorems from Section~\ref{sec:modelB-reduction} (Sections~\ref{app:proof-B-reduction}--\ref{app:proof-B-structure}) and establishes the concave expected-utility posted-price theorem referenced in Section~\ref{sec:modelB-beyond-regularity} (Section~\ref{app:modelB-EU}).
+
+\subsection{Proof of Theorem~\ref{B:thm:reduction}}
+\label{app:proof-B-reduction}
+
+\begin{proof}
+For any feasible mechanism and any $s$, identity~\eqref{B:eq:square} holds, and its final squared term vanishes at $s=c_\lambda+\mu\in[c_\lambda,c_\lambda+R_*]$. Maximizing jointly over $(x,p)\in\K$ and $s$ proves \eqref{B:eq:outer}, together with the stated equivalence and mean consistency $s^*=c_\lambda+\mu$ at every globally maximizing pair.
+
+Existence for the auxiliary problem follows from the same Helly and dominated-convergence argument as in Section~\ref{sec:model}, since $\K$ is compact in $L^1\times L^1$ and $p^2/x\le V^2x$. Also $W(s)>0$, because a sufficiently small positive posted price has $U_s(P)>0$. Because $2s\mu-S$ is positively homogeneous of degree one in $(x,p)$ and $W(s)>0$, every auxiliary optimizer satisfies $\operatorname*{ess\,sup}x=x(0+)=1$; otherwise scaling $(x,p)$ upward by $1/\operatorname*{ess\,sup}x$ would remain in $\K$ and strictly increase the objective.
+
+Suppose $(x_1,p_1)$ and $(x_2,p_2)$ are auxiliary optimizers. Equality in the convexity inequality for the perspective $p^2/x$ forces $p_1/x_1=p_2/x_2$ almost everywhere where both allocations are positive. Let $b_i=\sup\{q:x_i(q)>0\}$ and $b=\min(b_1,b_2)$. Their interim utilities $u_i=vx_i-p_i=\int_q^1x_i(t)(-v'(t))\,dt$ are positive on $(0,b_i)$, and writing $r_i=p_i/x_i$, on $(0,b)$ we have
+\[
+ \frac{u_i'}{u_i}=\frac{v'}{v-r_i}\quad\text{a.e.}
+\]
+Thus $u_1/u_2$, and hence $x_1/x_2$, is constant on $(0,b)$, and the common normalization $x_i(0+)=1$ forces that constant to equal one. If $b_1<b_2$, continuity of utilities at $b_1$ would imply both $u_1(b_1)=0$ and $u_2(b_1)>0$, a contradiction; hence $b_1=b_2$ and the mechanisms coincide almost everywhere. Compactness and uniqueness imply continuity of $\mu_s$ in $s$, the envelope theorem gives $W'(s)=2\mu_s$, and convexity of $W$ as a pointwise supremum of affine functions in $s$ gives monotonicity of $\mu_s$.
+\end{proof}
+
+
+\subsection{Proof of Theorem~\ref{B:thm:structure}}
+\label{app:proof-B-structure}
+
+\begin{proof}
+\textit{Price cap.} Add certain allocation at conditional price $s$ to an optimal menu. Any previously selected option with $r>s$ is strictly dominated for the buyer, and any type switching to $(1,s)$ yields the seller $U_s(s)=s^2\ge xU_s(r)$, with strict inequality whenever $r>s$. Hence $r\le s$ almost everywhere. Moreover, $r$ is nonincreasing in $q$ on $\{x>0\}$, as \eqref{eq:cutoff_representation} expresses $r(q)$ as the expectation of $v(t)$ under $\nu$ conditional on $t\ge q$.
+
+\textit{Scores and endpoint regions.} Let $b:=b_s=\sup\operatorname{supp}\nu$. By Theorem~\ref{B:thm:reduction}, $\nu((0,1])=1$ with no atom at $0$. On $[0,b]$, define
+\[
+ A(t)=\int_0^t(s-r(q))\,dq,\qquad
+ B(t)=\int_0^t r(q)^2\,dq,\qquad M(t)=2v(t)A(t)+B(t).
+\]
+Mixing the auxiliary optimizer with an infinitesimal weight toward cutoff $t\le b$ has directional derivative $M(t)-W(s)$: for $q<b$, $x(q)>0$ and the perspective $p^2/x$ is smooth, while beyond $b$ both schedules vanish; on $\{x>0,\,0\le p\le Vx\}$, the uniform bounds $|\partial(p^2/x)/\partial p|\le2V$ and $|\partial(p^2/x)/\partial x|\le V^2$ justify dominated differentiation (with $(0,0)$ handled by one-sided directional differentiation). Consequently,
+\begin{equation}\label{B:eq:score}
+ M(t)\le\eta:=W(s)\quad(t\le b),\qquad
+ M(t)=\eta\quad(t\in\operatorname{supp}\nu),
+\end{equation}
+where equality on $\operatorname{supp}\nu$ follows from $\int_{[0,1]} M(t)\,\nu(dt)=W(s)$ and continuity of $M$. Since $M(0)=0<\eta$, $a:=a_s=\inf\operatorname{supp}\nu>0$, so $x=1$ on $[0,a)$.
+
+If $b=1$, contact points approaching $1$ give $M(1)=\eta$, whereas $r\le\min(s,v)$ and $v(1)=0$ imply $A(1)>0$. For $t$ sufficiently close to $1$,
+\[
+ M(t)-M(1)=2v(t)A(t)-\int_t^1r(q)^2\,dq
+ \ge v(t)\{2A(t)-(1-t)v(t)\}>0,
+\]
+contradicting \eqref{B:eq:score}. Thus $b<1$, establishing a nonempty exclusion region and $r\ge v(b)>0$ wherever $x>0$.
+
+\textit{No interior jumps and local Lipschitz regularity.} Suppose $x$ jumped downward at $t\in(0,b)$, with $x_-=x(t-)>x_+=x(t+)>0$ and $u(t)>0$. The corresponding conditional-price limits satisfy $v(t)>r_-=v(t)-u(t)/x_->r_+=v(t)-u(t)/x_+$. Because $t\in\operatorname{supp}\nu$, $M$ attains its maximum $\eta$ at $t$, requiring $M'_-(t)\ge0\ge M'_+(t)$, whereas
+\[
+ M'_+(t)-M'_-(t)
+ =(r_+-r_-)(r_++r_--2v(t))>0,
+\]
+a contradiction. Thus $x$ and $r$ are continuous throughout $(0,b)$.
+
+At any contact point in $(0,b)$, $M'(t)=0$ rearranges to
+\[
+ (v-r)^2=v^2-2sv-2v'A.
+\]
+On any compact subinterval of $(0,b)$, $v-r=u/x$ is bounded away from zero and the right-hand side is Lipschitz since $v\in C^2$ and $A'=s-r$ is continuous. Hence $r$ is Lipschitz across contact points; because $x,p,r$ are constant on noncontact intervals, moving endpoints to adjacent contact points extends the Lipschitz bound to every compact subinterval of $(0,b)$, and $x=u/(v-r)$ with $u'=xv'$ transfers local Lipschitz continuity to $x$ and $p$.
+
+\textit{Only right-record cutoffs are used.} Fix $t\in\operatorname{supp}\nu$ and suppose $z>t$ satisfies $R(z)\ge R(t)$. Define the nonincreasing function $\bar r\le s$ on $[0,z]$ by retaining $r$ up to $\min(z,b)$ and, if $z>b$, setting $\bar r=v(z)$ on $(b,z]$. Setting $M_{\bar r}(z)=2v(z)\int_0^z(s-\bar r(q))\,dq+\int_0^z\bar r(q)^2\,dq$ gives the exact one-sided directional score toward cutoff $z$ (using positive homogeneity on $(b,z)$, where the newly served types contribute $2sv(z)-v(z)^2$), so optimality requires $M_{\bar r}(z)\le\eta$. Putting $k=\min\{r(t-),v(z)\}>0$, we have $\int_0^t\bar r(q)\,dq\ge tk$ and $\bar r(q)(2v(z)-\bar r(q))\le k(2v(z)-k)$ for $q\in(t,z)$, whence
+\[
+ M_{\bar r}(z)-M(t)
+ \ge 2(s-k)\{R(z)-R(t)\}+(z-t)k^2>0,
+\]
+contradicting $M(t)=\eta$. This proves \eqref{B:eq:rightrecord}, and in particular $a\ge a_m$.
+
+\textit{The first boundary.} When $a<b$, continuity of $r$ at $a$ and $M'(a)=0$ with $r=P_s$ on $[0,a]$ yield \eqref{B:eq:fullboundary}; when $a=b$, differentiating the posted-price payoff $qU_s(v(q))$ at its interior maximizer yields the same identity. Because $0<P_s\le s$, \eqref{B:eq:fullboundary} forces $P_s<s$ and $R'(a)<0$, which implies $a>a_m$ since $R'(a_m)=0$. Finally, when $a<b$, continuity of $x$ on $(0,b)$ implies that $x$ attains a continuum of values, ruling out any finite menu with two or more distinct positive allocation probabilities chosen on sets of positive measure.
+\end{proof}
+
+
+\subsection{Extension to Concave Expected Utility}
+\label{app:modelB-EU}
+
+The posted-price dominance argument under allocation-contingent payments (Model~B) is not specific to a quadratic variance penalty: it extends to any seller maximizing concave expected utility whenever the revenue curve is concave below the monopoly reserve. This contrasts directly with the unconditional-payment setting of \citet{Siedner20}, where risk-averse expected-utility sellers offer a continuum of lotteries.
+
+\begin{proposition}[Expected-utility extension and its exact boundary]
+\label{prop:modelB_EU}
+Under the distributional primitives in Section~\ref{sec:model}, let $R(q)=qv(q)$ and $a_m=\max\arg\max_{q\in[0,1]}R(q)$. Suppose the seller evaluates realized revenue $T$ according to $\mathbb{E}[U(T)]$ under Model~B (nonnegative allocation-contingent payments), and call $U:\mathbb{R}_{\ge0}\to\mathbb{R}$ \emph{admissible} if it is nondecreasing, concave, and right-continuous at zero. The following are equivalent:
+\begin{enumerate}
+\item For every admissible $U$, a posted-price mechanism is optimal among all IC and interim-IR mechanisms, and also satisfies ex post IR.
+\item $R$ is concave on $[a_m,1]$ (in particular, this holds under Myerson regularity).
+\end{enumerate}
+\end{proposition}
+
+\begin{remark}
+Right-continuity of $U$ at zero ensures attainment; no differentiability or strict concavity is required. Without this endpoint condition, posted-price domination need not imply existence of an optimum: for example, under $v\sim U[0,1]$ and $U(0)=0$, $U(t)=1$ for $t>0$, positive posted prices $P$ yield expected utility $1-P$, with an unattained supremum as $P\downarrow 0$.
+\end{remark}
+
+\begin{proof}
+\textit{Sufficiency ($2\Rightarrow1$).} Fix an admissible $U$. Replacing any randomized transfer conditional on allocation by its conditional mean $r(q)=p(q)/x(q)$ weakly increases $\mathbb{E}[U(T)]$ by Jensen's inequality while preserving IC and interim IR (and ensuring ex post IR by Corollary~\ref{cor:modelB_expostIR}), so deterministic conditional prices suffice. Fix such an IC and interim-IR mechanism with trade probability $A=\int_0^1 x(q)\,dq$ and mean revenue $\mu=\int_0^1 p(q)\,dq$. If $A=0$ or $\mu=0$, nonnegative transfers imply $T=0$ almost surely, giving $U(0)$, which no trade attains.
+
+Otherwise $A>0$ and $\mu>0$. Applying Jensen's inequality conditional on trade gives
+\[
+\mathbb{E}[U(T)]\le A\,U(\mu/A)+(1-A)\,U(0)=:\mathcal{U}_\mu(A).
+\]
+For any $A'\ge A>0$, concavity applied to $\mu/A'=(A/A')(\mu/A)+(1-A/A')\cdot 0$ yields $\mathcal{U}_\mu(A')\ge\mathcal{U}_\mu(A)$. Let $\widehat{R}$ be the least concave majorant of $R$ on $[0,1]$. Extending $R|_{[a_m,1]}$ to $[0,a_m]$ by the constant $R_*=R(a_m)$ produces a concave majorant of $R$, so $\widehat{R}=R$ on $[a_m,1]$. By the cutoff representation~\eqref{eq:cutoff_representation} and Jensen's inequality, $A=\int_{[0,1]}t\,\nu(dt)$ and $\mu=\int_{[0,1]}R(t)\,\nu(dt)\le\widehat{R}(A)$, while also $\mu\le R_*$. Since $R(1)=0<\mu$, continuity of $R$ yields $A'\ge\max\{A,a_m\}\ge A$ with $R(A')=\mu$. The posted price $v(A')$ sells with probability $A'$, attains $\mathcal{U}_\mu(A')$, and weakly dominates the given mechanism. Finally, finite concavity makes $U$ continuous on $(0,\infty)$, and right-continuity at zero makes $A\,U(v(A))+(1-A)U(0)$ (with value $U(0)$ at $A=0$) continuous on $[0,1]$, so a maximizing posted price exists.
+
+\textit{Necessity ($1\Rightarrow2$).} Suppose $R$ is not concave on $[a_m,1]$. Theorem~\ref{prop:tail_frontier} yields $\lambda>0$ at which every posted price is strictly suboptimal for $\Phi_{\mathrm B}$; let $s$ maximize \eqref{B:eq:outer} at this $\lambda$. By \eqref{B:eq:square} and \eqref{B:eq:outer}, every posted price has inner payoff $2s\mu-S\le W(s)-\Delta$, where $\lambda\Delta>0$ is the gap between $V_{\mathrm B}(\lambda)$ and the best posted-price payoff. The utility $U(t):=s^2-\pos{s-t}^2$ is admissible, with $U(0)=0$ and $U(t)=2st-t^2$ on $[0,s]$. Because the optimizer of $W(s)$ charges conditional prices at most $s$ (Theorem~\ref{B:thm:structure}), its expected utility equals $W(s)$, whereas a posted price $P\le s$ earns exactly its inner payoff and a posted price $P>s$ earns no more than posting $s$. Hence no posted price is optimal under $U$.
+\end{proof}
+
+
+\section{Certified Global Computation for Model B}
+\label{app:computation_model_b}
+
+Building on the scalar reduction in Theorem~\ref{B:thm:reduction}, this appendix develops a certified global computational method for Model~B. Section~\ref{app:modelB-dual-socp} derives an exact convex dual for the auxiliary subproblem $W(s)$, formulates its finite-grid discretization as a second-order cone program (SOCP), and constructs continuous primal--dual branch-and-bound certificates; Section~\ref{app:modelB-approx} establishes global convergence with explicit error bounds.
+
+\subsection{Exact Convex Dual and SOCP Certificates}
+\label{app:modelB-dual-socp}
+
+\begin{lemma}[Exact convex dual]\label{B:lem:dual}
+Under the assumptions of Theorem~\ref{B:thm:reduction}, fix $s>0$ and let $W(s)=\max_{(x,p)\in\K}(2s\mu-S)$, with $V=v(0)$. For a measurable auxiliary function $z:[0,1]\to[0,V]$, define
+\[
+ M_{s,z}(t)=2v(t)\int_0^t(s-z(q))\,dq+\int_0^t z(q)^2\,dq.
+\]
+Then
+\begin{equation}\label{B:eq:dual}
+ W(s)=\min_{0\le z\le V}\max_{t\in[0,1]}M_{s,z}(t),
+\end{equation}
+and the minimum is attained. At a primal--dual optimum, $z=p/x$ where $x>0$, and the optimal cutoff measure is supported on maximizers of $M_{s,z}$; conversely, matching primal and dual values (equivalently, these matching and support conditions) certify global auxiliary optimality. On excluded types, $z$ acts purely as a dual variable rather than an offered price.
+\end{lemma}
+
+\begin{proof}
+Pointwise on the feasible cone (including at $(0,0)$), the perspective identity gives
+\[
+ 2sp-p^2/x=\min_{0\le z\le V}\{(2s-2z)p+z^2x\}.
+\]
+Integrating over $[0,1]$, the functional is affine and continuous in $(x,p)$ on the $L^1\times L^1$-compact convex set $\K$ for fixed bounded $z$, and convex and weakly lower semicontinuous in $z$ on the weakly compact convex set $\{z\in L^2([0,1]):0\le z\le V\}$ for fixed $(x,p)$. Sion's minimax theorem \citep[Theorem~3.4]{Sion58} interchanges the extrema, maximization of the resulting linear functional over cutoff measures equals $\max_{t\in[0,1]}M_{s,z}(t)$, and weak compactness gives dual attainment. Equality in the pointwise perspective bound requires $z=p/x$ on $\{x>0\}$, and equality in the cutoff bound requires $\operatorname{supp}\nu\subseteq\arg\max_t M_{s,z}(t)$; conversely, these two equalities imply primal--dual equality.
+\end{proof}
+
+\paragraph{Finite-Grid SOCP.}
+Fix a quantile grid $0=q_0<q_1<\cdots<q_N=1$ with cell widths $d_i=q_i-q_{i-1}$ and grid valuations $v_j=v(q_j)$, and choose cutoff weights $w_j\ge0$ ($j=1,\dots,N$) with $\sum_{j=1}^N w_j\le1$ (placing unused mass at cutoff $0$). With cell schedules $x_i=\sum_{j\ge i}w_j$ and $p_i=\sum_{j\ge i}v_jw_j$ on $(q_{i-1},q_i)$, the exact grid subproblem
+\begin{equation}\label{B:eq:gridproblem}
+ \max_w\left\{2s\sum_{i=1}^N d_ip_i-\sum_{i=1}^N d_i\frac{p_i^2}{x_i}\right\}
+\end{equation}
+is written as an SOCP by introducing auxiliary variables $y_i\ge0$ subject to the rotated second-order cone constraints $p_i^2\le x_i y_i$ (equivalently, $\|(2p_i,x_i-y_i)\|_2\le x_i+y_i$), which bind at an optimum.
+
+\paragraph{Continuous Certificates and Global Outer Search.}
+Any measurable $z\in[0,V]$ yields the valid continuous upper bound $W(s)\le\max_{t\in[0,1]}M_{s,z}(t)$ by \eqref{B:eq:dual}; taking a grid solution's conditional prices on active cells (extended suitably on excluded cells) and bounding $M_{s,z}$ between grid points certifies the continuous inner value directly. Over the outer scalar $m=s-c_\lambda\in[0,R_*]$ (with $c_\lambda=1/(2\lambda)$), convexity of $\lambda W(m+c_\lambda)$ implies that the affine chord between valid upper bounds at an interval's endpoints dominates $\lambda W(m+c_\lambda)$ throughout that interval; subtracting $\lambda m^2$ yields an explicit concave quadratic upper bound on the outer objective, while evaluating $\Phi_{\mathrm B}$ at any feasible inner candidate supplies a certified lower bound. Subdividing intervals whose upper bound exceeds the best lower bound gives a certified global branch-and-bound solver (with floating-point rounding and inter-grid score bounds accounted for when rigorous machine certificates are desired).
+
+
+\subsection{Global Approximation Guarantee}
+\label{app:modelB-approx}
+
+\begin{theorem}[Approximation guarantee]\label{B:thm:approx}
+Fix $\lambda>0$ and the Model~B primitives in Section~\ref{sec:model}, with $V=v(0)$ and $R_*=\max qv(q)$. Restrict cutoff measures to a grid $0=q_0<\cdots<q_N=1$, leaving unused mass at the null cutoff. Let $\delta=\max_i(q_i-q_{i-1})$ and define the modulus of continuity $\omega_v(\delta)=\sup_{q,t\in[0,1],\,|q-t|\le\delta}|v(q)-v(t)|$. If the grid for $m=s-1/(2\lambda)$ covers $[0,R_*]$ including both endpoints with maximum spacing $\Delta$, and each inner grid problem at $s=m+1/(2\lambda)$ is solved to additive accuracy $\epsilon$ in $\lambda(2s\mu-S)$, then the best resulting feasible mechanism achieves $\Phi_{\mathrm B}$ within
+\begin{equation}\label{B:eq:error}
+ (1+4\lambda V)\{\omega_v(\delta)+V\delta\}
+ +\lambda V^2\delta+\frac{\lambda\Delta^2}{4}+\epsilon
+\end{equation}
+of $V_{\mathrm B}(\lambda)$. In particular, the method converges globally as $(\delta,\Delta,\epsilon)\to(0,0,0)$.
+\end{theorem}
+
+\begin{proof}
+Rounding each positive cutoff of an arbitrary continuous mechanism upward to the next grid point (keeping cutoff $0$ fixed) produces a feasible grid mechanism $(x_\delta,p_\delta)$ satisfying
+\[
+ \|x_\delta-x\|_1\le\delta,\qquad
+ \|p_\delta-p\|_1\le e_\delta:=\omega_v(\delta)+V\delta,
+\]
+reflecting newly allocated quantiles and price changes on previously allocated quantiles. Since $p^2/x=\max_{0\le z\le V}\{2zp-z^2x\}$ on the feasible cone $\{0\le p\le Vx\}$ (including the convention at $(0,0)$), the perspective is a maximum of linear functions and satisfies $|\Delta(p^2/x)|\le2V|\Delta p|+V^2|\Delta x|$ there. Hence
+\[
+ |S_\delta-S|\le2V e_\delta+V^2\delta,
+ \qquad|\mu_\delta^2-\mu^2|\le2V e_\delta,
+\]
+giving the first two terms of \eqref{B:eq:error}. Choosing a grid point $m$ within $\Delta/2$ of the discrete optimum's mean loses at most $\lambda\Delta^2/4$ in \eqref{B:eq:square}, solving that inner problem to tolerance $\epsilon$ adds $\epsilon$, and evaluating $\Phi_{\mathrm B}$ directly at the returned schedule weakly improves upon its joint $(x,p,s)$ objective.
+\end{proof}
+
+Equation~\eqref{B:eq:error} separates cutoff discretization ($\delta$), outer scalar discretization ($\Delta$), and inner solver tolerance ($\epsilon$), requiring neither bounded endpoint densities nor global Lipschitz continuity of $v$ thanks to the uniform continuity modulus $\omega_v(\delta)$ on $[0,1]$.
+
+
+\section{Non-Concavity and Interior Conditions for Model B}
+\label{app:model_b_diagnostic}
+
+This appendix establishes two supplementary properties of Model~B referenced in Section~\ref{sec:modelB-results}. Section~\ref{app:modelB-nonconcavity} proves directly that the original Model~B objective $\Phi_{\mathrm B}$ is non-concave on $\K$, and Section~\ref{app:modelB-ode} derives necessary Pontryagin conditions along smooth interior screening arcs.
+
+\subsection{Failure of Global Concavity in Model B}
+\label{app:modelB-nonconcavity}
+
+Unlike Model~A---where $\mu+\lambda\mu^2-\lambda\int_0^1 p(q)^2\,dq=-\lambda\Var_q[p]+\mu$ is concave in $p$---the Model~B objective $\Phi_{\mathrm B}(x)=\mu+\lambda\mu^2-\lambda S(x)$ is not concave on $\K$. Fix any $a\in(0,1)$ and consider the scaled cutoff family $x_t(q)=t\mathbf{1}\{q\le a\}$ for $t\in[0,1]$, which lies in $\K$ with $p_t(q)=tv(a)\mathbf{1}\{q\le a\}$. Its mean revenue is $\mu(x_t)=tR(a)$, whereas its second moment $S(x_t)=tav(a)^2$ is \emph{linear} rather than quadratic in $t$, so
+\[
+\frac{\mathrm{d}^2}{\mathrm{d}t^2}\Phi_{\mathrm B}(x_t)=2\lambda R(a)^2>0
+\qquad(\lambda>0).
+\]
+Consequently, local stationarity conditions in the original problem do not imply global optimality, motivating the scalar reduction and global structural analysis in Theorems~\ref{B:thm:reduction} and~\ref{B:thm:structure}. In addition, smooth interior differential equations cannot by themselves rule out boundary jumps (Theorem~\ref{B:thm:structure} proves separately that jumps can occur only at the exclusion threshold) and do not yield a distribution-only counterpart to Model~A's risk-regularity condition.
+
+
+\subsection{Necessary Conditions on Smooth Interior Arcs}
+\label{app:modelB-ode}
+
+\begin{theorem}[Model B: Optimality conditions for interior stationary points]\label{thm:optimal_mechanism_model_b}
+In Model~B, retain the quantile primitives of Section~\ref{sec:model}, so $v\in C^2((0,1))$ and $v'(q)<0$, and let $\lambda>0$. Represent any IC and interim-IR mechanism on $\{x>0\}$ via its conditional price $r(q)=p(q)/x(q)\le v(q)$, so $r(q)<v(q)$ is equivalent to $u(q)=x(q)(v(q)-r(q))>0$. For any IC mechanism, almost everywhere on $\{x>0,\,r<v\}$,
+\begin{equation}\label{eq:allocation_ode}
+\frac{x'(q)}{x(q)} = \frac{r'(q)}{v(q)-r(q)}.
+\end{equation}
+Furthermore, on any smooth stationary arc of the monotonicity-relaxed Model~B problem with $0<x<1$ and $0<r<v$, the conditional price satisfies
+\begin{equation}
+\label{eq:realized_price_ode}
+r'(q) = \frac{v'(q)}{2(r(q)-v(q))}\left[2(r(q)-s)(1+\kappa'(q))+r(q)^2\frac{v''(q)}{(v'(q))^2}\right],
+\end{equation}
+where $\kappa(q)=v(q)/v'(q)$ and $s=\mathbb{E}[p]+\frac{1}{2\lambda}$ with $\mathbb{E}[p]=\int_0^1 p(q)\,dq$.
+\end{theorem}
+
+Identity~\eqref{eq:allocation_ode} expresses local incentive compatibility along a screening arc (linking conditional price cuts to allocation reductions, with a singularity when unit buyer surplus $v-r$ vanishes), while \eqref{eq:realized_price_ode} characterizes local stationarity for the seller when pointwise allocation and transfer bounds are slack.
+
+\begin{proof}
+\textit{Step 1: IC allocation identity.}
+Incentive compatibility requires a nonincreasing allocation $x$ together with the integral envelope identity $u(q)=-\int_q^1x(z)v'(z)\,dz$ and $p=vx-u$. On any compact subinterval where $x$ is bounded away from zero, $x$, $p$, and hence $r=p/x$ have bounded variation and are differentiable almost everywhere, while $u$ is absolutely continuous with $u'=xv'$ almost everywhere. Differentiating $u=x(v-r)$ almost everywhere yields $x'(q)(v(q)-r(q))=x(q)r'(q)$, and dividing by $x(q)(v(q)-r(q))>0$ gives \eqref{eq:allocation_ode}.
+
+\textit{Step 2: Optimal control setup.}
+Treat interim utility $u(q)$ as the state variable ($u'=xv'$) and $x(q)$ as the control in the monotonicity-relaxed problem. At a candidate with mean $\bar\mu=\int_0^1 p(q)\,dq$, first-order perturbations satisfy
+\[
+ \delta\Phi_{\mathrm B}=(1+2\lambda\bar\mu)\delta\mu-\lambda\delta S.
+\]
+Holding $K_\mu:=1+2\lambda\bar\mu$ fixed when taking first variations and substituting $p(q)=x(q)v(q)-u(q)$, form the Hamiltonian with costate $\gamma(q)$:
+\[
+    \mathcal{H}(q,u,x,\gamma) = K_\mu(x(q)v(q) - u(q)) - \lambda \frac{(x(q)v(q) - u(q))^2}{x(q)} + \gamma(q) x(q) v'(q).
+\]
+
+\textit{Step 3: Costate evolution.}
+Using $r(q)=p(q)/x(q)$, the costate equation $\gamma'(q) = -\partial \mathcal{H}/\partial u$ gives
+\[
+    \frac{\partial \mathcal{H}}{\partial u} = -K_\mu + 2\lambda \frac{p(q)}{x(q)}
+    \quad\Longrightarrow\quad
+    \gamma'(q) = K_\mu - 2\lambda r(q).
+\]
+
+\textit{Step 4: Interior optimality condition.}
+Along an interior stationary arc with $x(q)\in(0,1)$ and $0<r(q)<v(q)$, $\partial \mathcal{H}/\partial x = 0$. Since $\partial p/\partial x = v(q)$ (holding $u$ fixed), $\frac{\partial}{\partial x}[p^2/x] = (2pxv(q)-p^2)/x^2 = 2r(q)v(q)-r(q)^2$, so
+\[
+    \frac{\partial \mathcal{H}}{\partial x} = K_\mu v(q) - \lambda\bigl(2r(q)v(q) - r(q)^2\bigr) + \gamma(q)v'(q) = 0.
+\]
+Dividing by $v'(q)$ and substituting $\kappa(q) = v(q)/v'(q)$ isolates $\gamma(q)$:
+\[
+    \gamma(q) = -K_\mu\kappa(q) + 2\lambda r(q)\kappa(q) - \lambda \frac{r(q)^2}{v'(q)}.
+\]
+
+\textit{Step 5: Recovering the ODE.}
+Differentiating $\gamma(q)$ with respect to $q$ and equating the result to $\gamma'(q) = K_\mu - 2\lambda r(q)$ yields
+\[
+    K_\mu - 2\lambda r(q) = -K_\mu\kappa'(q) + 2\lambda r'(q)\kappa(q) + 2\lambda r(q)\kappa'(q) - \lambda \left( \frac{2r(q)r'(q)}{v'(q)} - r(q)^2\frac{v''(q)}{(v'(q))^2} \right).
+\]
+Collecting $(K_\mu - 2\lambda r(q))(1 + \kappa'(q))$ on the left-hand side, factoring $2\lambda r'(q)(v(q)-r(q))/v'(q)$ on the right-hand side, and dividing by $2\lambda$ gives
+\[
+    \left(\frac{K_\mu}{2\lambda} - r(q)\right)(1 + \kappa'(q)) = r'(q)\frac{v(q)-r(q)}{v'(q)} + \frac{1}{2}r(q)^2\frac{v''(q)}{(v'(q))^2}.
+\]
+Substituting $s = K_\mu/(2\lambda) = \bar\mu + \frac{1}{2\lambda}$ and solving for $r'(q)$ recovers \eqref{eq:realized_price_ode}.
+\end{proof}
+
+\begin{remark}[Scope of the interior system]
+Equations~\eqref{eq:allocation_ode}--\eqref{eq:realized_price_ode} are diagnostic necessary conditions on smooth stationary arcs where $0<x(q)<1$ and $0<r(q)<v(q)$: they neither govern pooling intervals or boundary pasting where $x\in\{0,1\}$ or $r\in\{0,v\}$ nor suffice for global optimality, which is established via Theorems~\ref{B:thm:reduction}--\ref{B:thm:structure} and Lemma~\ref{B:lem:dual}.
+\end{remark}
+
+\end{document}
