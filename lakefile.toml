@@ -1,0 +1,15 @@
+name = "mean-variance"
+version = "0.15.0"
+defaultTargets = ["MV"]
+
+[leanOptions]
+autoImplicit = false
+warningAsError = true
+
+[[lean_lib]]
+name = "MV"
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "8a178386ffc0f5fef0b77738bb5449d50efeea95"
